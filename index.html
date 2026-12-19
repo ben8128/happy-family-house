@@ -1087,7 +1087,7 @@ function enterPark() {
   enterPlace(park, 0, 9.5, Math.PI);
   kids.forEach(resetKid);
   kids[0].g.position.set(-2, 0, 6.8); kids[1].g.position.set(2.2, 0, 7.2);
-  if (!parkBundle) { parkBundle = person(babyLook(), park.stroller); setSit(parkBundle, true); parkBundle.g.position.set(0.05, 1.1 - 0.8 * 0.28, 0); parkBundle.g.rotation.y = -Math.PI / 2; }
+  if (!parkBundle) { parkBundle = person(babyLook(), park.stroller); setSit(parkBundle, true); parkBundle.g.position.set(0.05, 1.1 - 0.8 * 0.28, 0.05); parkBundle.g.rotation.y = 0.4; }
   setStage('park'); parkHearts = 0; saveGame('park');
   kids.forEach((k, i) => (k.nextNeed = T + 3 + i * 3));
   say(`Have fun! I'll sit here on the bench with ${baby ? baby.name : 'Jack'}. 🌳`);
