@@ -112,8 +112,8 @@ function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = i
 addEventListener('resize', resize); resize();
 const hemi = new THREE.HemisphereLight(0xffffff, 0xe6c3a0, 0.78); scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e6, 0.62);
-sun.position.set(5, 20, 10); sun.target.position.set(0, 0, 0); scene.add(sun.target); sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
-Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 70 });
+sun.position.set(-1, 22, 10); sun.target.position.set(-6, 0, 0); scene.add(sun.target); sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -33, right: 33, top: 33, bottom: -33, near: 1, far: 80 });
 scene.add(sun);
 
 // ---------- helpers ----------
@@ -241,12 +241,17 @@ function person(o, parent) {
   ball(0.042, shade(skin, 0.93), 0, -0.13, 0.48, hd).scale.set(1, 0.8, 0.8);
   const mouth = mesh(new THREE.TorusGeometry(0.06, 0.016, 6, 12, Math.PI), '#c4566e', 0, -0.23, 0.44, hd);
   mouth.rotation.z = Math.PI;
-  mesh(new THREE.SphereGeometry(0.535, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hc, 0, 0.03, -0.02, hd).rotation.x = -0.28;
-  for (let a = -0.75; a <= 0.76; a += 0.3) {
-    const b = ball(0.15, hc, 0.44 * Math.sin(a), 0.27, 0.44 * Math.cos(a) - 0.04, hd);
-    b.scale.set(1, 0.6, 0.5); b.rotation.set(-0.5, a, 0);
+  if (style === 'baby') {
+    mesh(new THREE.SphereGeometry(0.52, 28, 14, 0, Math.PI * 2, 0, Math.PI * 0.38), hc, 0, 0.03, -0.05, hd).rotation.x = -0.6;
+    const curl = mesh(new THREE.TorusGeometry(0.07, 0.028, 8, 16, Math.PI * 1.6), hc, 0, 0.54, 0.14, hd); curl.rotation.y = Math.PI / 2;
+  } else {
+    mesh(new THREE.SphereGeometry(0.535, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hc, 0, 0.03, -0.02, hd).rotation.x = -0.28;
+    for (let a = -0.75; a <= 0.76; a += 0.3) {
+      const b = ball(0.15, hc, 0.44 * Math.sin(a), 0.27, 0.44 * Math.cos(a) - 0.04, hd);
+      b.scale.set(1, 0.6, 0.5); b.rotation.set(-0.5, a, 0);
+    }
+    if (style !== 'long') for (const sx of [-1, 1]) ball(0.16, hc, sx * 0.43, 0.12, -0.06, hd).scale.set(0.6, 1, 1);
   }
-  if (style !== 'long') for (const sx of [-1, 1]) ball(0.16, hc, sx * 0.43, 0.12, -0.06, hd).scale.set(0.6, 1, 1);
   const tie = o.tie || '#ff6f9f';
   if (style === 'long') {
     ball(0.5, hc, 0, -0.35, -0.2, hd).scale.set(1.05, 1.35, 0.6);
@@ -340,12 +345,14 @@ function station(P, id, o, iconY) {
   icon.position.set(o.x, iconY, o.z); icon.visible = false;
   P.st[id] = { id, o, icon, y: iconY };
 }
-const ITEMS = { apple: '🍎', ball: '⚽', teddy: '🧸', book: '📚', hug: '💗', bottle: '🍼', flowers: '💐', sleep: '😴', play: '🧩', bread: '🍞', icecream: '🍦', swing: '🎠', slide: '🛝' };
-const HOLDABLE = ['apple', 'ball', 'teddy', 'book', 'bottle', 'bread', 'icecream'];
-const LEAD = ['sleep', 'play', 'swing', 'slide'];
+const MEALS = ['pancakes', 'spaghetti', 'pizza', 'sandwich'];
+const FOOD = { pancakes: 'pancakes 🥞', spaghetti: 'spaghetti 🍝', pizza: 'pizza 🍕', sandwich: 'a sandwich 🥪' };
+const ITEMS = { pancakes: '🥞', spaghetti: '🍝', pizza: '🍕', sandwich: '🥪', tv: '📺', apple: '🍎', ball: '⚽', teddy: '🧸', book: '📚', hug: '💗', bottle: '🍼', flowers: '💐', sleep: '😴', play: '🧩', bread: '🍞', icecream: '🍦', swing: '🎠', slide: '🛝' };
+const HOLDABLE = ['apple', 'ball', 'teddy', 'book', 'bottle', 'bread', 'icecream', ...MEALS];
+const LEAD = ['sleep', 'play', 'swing', 'slide', 'tv'];
 
 // ===== the house: kitchen + your room (left), living room (middle), kids' bedroom + playroom (right) =====
-const house = makePlace(48, 18, '#f1d3a8', '#ffe6c9', 5, 0);
+const house = makePlace(60, 18, '#f1d3a8', '#ffe6c9', 5, -6);
 const tvCanvas = document.createElement('canvas'); tvCanvas.width = 256; tvCanvas.height = 144;
 const tvTex = new THREE.CanvasTexture(tvCanvas);
 {
@@ -374,7 +381,7 @@ const tvTex = new THREE.CanvasTexture(tvCanvas);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.5), new THREE.MeshBasicMaterial({ map: tvTex }));
   scr.position.set(0, 1.75, 0.03); tv.add(scr);
   box(0.4, 0.1, 0.3, '#22252e', 0, 0.85, -0.05, tv);
-  obst(house, 1, -8.4, 3.2, 0.8);
+  house.tvBox = obst(house, 1, -8.4, 3.2, 0.8);
   // sofa facing the TV
   const so = grp(1, 0, -3.2, R, Math.PI);
   box(4.2, 0.6, 1.5, '#6cc3d5', 0, 0.4, 0, so); box(4.2, 1.4, 0.45, '#56b0c4', 0, 1.0, -0.6, so);
@@ -431,7 +438,7 @@ const tvTex = new THREE.CanvasTexture(tvCanvas);
   for (const [x, z] of [[-0.35, -0.25], [0.35, -0.25], [-0.35, 0.25], [0.35, 0.25]]) cyl(0.18, 0.18, 0.03, '#ff7a5c', x, 1.17, z, stv);
   cyl(0.28, 0.25, 0.3, '#9aa7b5', 0.35, 1.32, 0.25, stv);
   box(1.4, 0.7, 0.03, '#3b4a5a', 0, 0.5, 0.56, stv);
-  obst(house, -17.6, -8.4, 1.5, 1.1);
+  house.stoveBox = obst(house, -17.6, -8.4, 1.5, 1.1);
   const sink = grp(-15.4, 0, -8.4, R);
   box(2.2, 1.1, 1.1, '#ffffff', 0, 0.55, 0, sink); box(2.3, 0.12, 1.2, '#ff9f7a', 0, 1.16, 0, sink);
   box(0.9, 0.06, 0.6, '#9fd8ff', 0, 1.2, 0, sink); cyl(0.04, 0.04, 0.5, '#9aa7b5', 0, 1.45, -0.35, sink);
@@ -471,6 +478,31 @@ const KD_IN = { x: -13.6, z: -4.5 }, KD_OUT = { x: -10.4, z: -4.5 }, YD_IN = { x
 const inBedroom = p => p.x > 12.4 && p.z < -0.3, inPlayroom = p => p.x > 12.4 && p.z > 0.3;
 const inKitchen = p => p.x < -12.4 && p.z < -0.3, inMyRoom = p => p.x < -12.4 && p.z > 0.3;
 const TV_SPOTS = [{ x: 0.2, z: -5.7 }, { x: 1.9, z: -5.9 }];
+// ----- Mom and Dad's room (through the kitchen) -----
+{
+  const R = house.root, H = 3.2;
+  iwall(house, -24.15, -9, -23.85, -3.2, H, '#fff1e0'); iwall(house, -24.15, -0.8, -23.85, 9, H, '#fff1e0');
+  box(11.8, 0.01, 17.8, '#e6dcff', -30, 0.008, 0, R).castShadow = false;
+  mesh(new THREE.CylinderGeometry(2.6, 2.6, 0.03, 40), '#ffffff', -30, 0.02, -2.5, R).castShadow = false;
+  const g = grp(-30, 0, -7.2, R);
+  box(3.0, 0.5, 3.0, '#ffffff', 0, 0.3, 0, g); box(3.2, 1.8, 0.2, '#8c7ae6', 0, 0.9, -1.5, g);
+  box(2.8, 0.22, 2.8, '#fffaf2', 0, 0.66, 0, g);
+  box(1.1, 0.2, 0.5, '#ffffff', -0.7, 0.86, -1.05, g); box(1.1, 0.2, 0.5, '#ffffff', 0.7, 0.86, -1.05, g);
+  box(2.9, 0.14, 1.9, '#b8a9ff', 0, 0.83, 0.45, g);
+  obst(house, -30, -7.2, 3.2, 3.1);
+  for (const sx of [-2.1, 2.1]) { const n = grp(-30 + sx, 0, -8.3, R); box(0.8, 0.8, 0.7, '#f2dcae', 0, 0.4, 0, n); cyl(0.12, 0.2, 0.5, '#ffffff', 0, 1.05, 0, n); ball(0.22, '#fff3b0', 0, 1.45, 0, n); obst(house, -30 + sx, -8.3, 0.8, 0.7); }
+  const dr = grp(-35.4, 0, 2, R, Math.PI / 2);
+  box(2.6, 1.2, 0.8, '#c58a4e', 0, 0.6, 0, dr); for (const y of [0.35, 0.8]) box(2.4, 0.04, 0.02, '#a06a3a', 0, y, 0.41, dr);
+  box(1.4, 1.2, 0.06, '#cfe9ff', 0, 1.9, -0.3, dr);
+  obst(house, -35.4, 2, 0.8, 2.6);
+  const wd = grp(-27, 0, 8.4, R, Math.PI); box(2.4, 3.0, 0.9, '#ffffff', 0, 1.5, 0, wd); box(0.04, 2.8, 0.02, '#cccccc', 0, 1.5, 0.46, wd);
+  obst(house, -27, 8.4, 2.4, 0.9);
+  box(0.08, 1.8, 2.6, '#ffffff', -35.98, 2.8, -3, R); box(0.1, 1.5, 2.3, '#9fd8ff', -35.95, 2.8, -3, R);
+  box(1.3, 1, 0.06, '#ffffff', -30, 3.6, -8.95, R); box(1.1, 0.8, 0.07, '#ffb3cf', -30, 3.6, -8.93, R);
+  const lb = grp(-33, 0, 6.5, R); cyl(0.55, 0.45, 0.7, '#f2dcae', 0, 0.35, 0, lb); ball(0.3, '#ffffff', 0, 0.72, 0, lb); obst(house, -33, 6.5, 1.1, 1.1);
+  const pl = label('Mom & Dad', R); pl.position.set(-30, 2.3, -8.4);
+}
+const PD_IN = { x: -25.6, z: -2 }, PD_OUT = { x: -22.4, z: -2 }, KM1 = { x: -15, z: -1.0 }, KM2 = { x: -21.6, z: -1.0 };
 {
   const R = house.root;
   // kids' bedroom
@@ -529,8 +561,14 @@ function drawTV(t) {
   for (let i = 0; i < 5; i++) { x.fillStyle = ['#ff6fa5', '#ffd23f', '#b48cff', '#ff8a5c', '#ffffff'][i]; x.beginPath(); x.arc(20 + i * 52, 116 + Math.sin(t * 2 + i) * 2, 5, 0, 7); x.fill(); }
   tvTex.needsUpdate = true;
 }
+let tvOn = false;
+function setTV(on) {
+  tvOn = on;
+  if (!on) { const x = tvCanvas.getContext('2d'); x.fillStyle = '#14161c'; x.fillRect(0, 0, 256, 144); tvTex.needsUpdate = true; }
+}
+setTV(false);
 const HUB = { x: 0, z: 1.5 }, DOOR_IN = { x: -5, z: 7.6 }, DOOR_OUT = { x: -5, z: 10.4 };
-const SPOTS = { stove: { x: -17.6, z: -7.1, ry: Math.PI, kitchen: true }, laundry: { x: 4.5, z: 7.0, ry: 0 }, plant: { x: 9.9, z: -3.5, ry: Math.PI / 2 }, crib: { x: 6.2, z: -6.4, ry: Math.PI * 0.8 } };
+const SPOTS = { parents: { x: -30, z: -4.9, ry: Math.PI, room: 'parents' }, dresser: { x: -34.2, z: 2, ry: -Math.PI / 2, room: 'parents' }, stove: { x: -17.6, z: -7.1, ry: Math.PI, room: 'kitchen' }, laundry: { x: 4.5, z: 7.0, ry: 0 }, plant: { x: 9.9, z: -3.5, ry: Math.PI / 2 }, crib: { x: 6.2, z: -6.4, ry: Math.PI * 0.8 } };
 
 // ===== the hospital =====
 const hosp = makePlace(16, 12, '#e8f7f2', '#d5f0fb', 4.5);
@@ -724,7 +762,7 @@ function drawBottom() {
       const m = k.mode || 'wander';
       c.className = 'chip' + (k.need && m === 'wander' ? ' need' : '');
       c.style.setProperty('--c', k.color);
-      c.textContent = k.name + ' ' + (m === 'follow' ? '🤝' : m === 'sleep' ? '💤' : m === 'play' ? '🎉' : m === 'swing' ? '🎠' : m === 'slide' ? '🛝' : k.need ? ITEMS[k.need] : k.held ? ITEMS[k.held] : '😊');
+      c.textContent = k.name + ' ' + (m === 'follow' ? '🤝' : m === 'sleep' ? '💤' : m === 'play' ? '🎉' : m === 'swing' ? '🎠' : m === 'slide' ? '🛝' : m === 'watch' ? '📺' : k.need ? ITEMS[k.need] : k.held ? ITEMS[k.held] : '😊');
       bar.appendChild(c);
     }
   }
@@ -770,19 +808,23 @@ function momGo(points, done) {
   if (mom.P.sitting) { setSit(mom.P, false); mom.g.position.y = 0; mom.g.position.x = -1.9; }
   mom.path = points.map(p => ({ ...p })); mom.onArrive = done;
 }
-function momSitSofa() { mom.g.position.set(1, 0.15 - 0.15 * 0.72, -3.35); mom.g.rotation.y = Math.PI; setSit(mom.P, true); momInKitchen = false; }
-let momInKitchen = false;
-function momRoute(dest, kitchen) {
-  const pts = momInKitchen ? [KD_IN, KD_OUT, HUB] : [HUB];
-  if (kitchen) pts.push(KD_OUT, KD_IN);
-  pts.push(dest); momInKitchen = !!kitchen;
+function momSitSofa() { mom.g.position.set(1, 0.15 - 0.15 * 0.72, -3.35); mom.g.rotation.y = Math.PI; setSit(mom.P, true); momRoom = 'living'; }
+let momRoom = 'living';
+function momRoute(dest, room = 'living') {
+  const pts = [];
+  if (momRoom === 'parents') pts.push(PD_IN, PD_OUT, KM2, KM1);
+  if (momRoom === 'parents' || momRoom === 'kitchen') pts.push(KD_IN, KD_OUT);
+  pts.push(HUB);
+  if (room === 'kitchen' || room === 'parents') pts.push(KD_OUT, KD_IN);
+  if (room === 'parents') pts.push(KM1, KM2, PD_OUT, PD_IN);
+  pts.push(dest); momRoom = room;
   return pts;
 }
 function momBubbleShow(e) { momBubble.visible = !!e; if (e) setSprite(momBubble, e, true); }
 function momLeave(label, away, back) {
   const tok = momToken;
   momBubbleShow(null);
-  momGo(momRoute(DOOR_IN, false).concat([DOOR_OUT]), () => {
+  momGo(momRoute(DOOR_IN).concat([DOOR_OUT]), () => {
     if (tok !== momToken) return;
     mom.g.visible = false; sfx('door');
     if (stage === 'care2') goal((dadAway ? 'Mom and Dad are ' : 'Mom is ') + label);
@@ -801,6 +843,9 @@ const ACTS = [
   { label: 'cooking 🍳', spot: 'stove', bub: '🍳', time: 11, hi: 'I\'m making pancakes! 🥞' },
   { label: 'doing laundry 👕', spot: 'laundry', bub: '👕', time: 9, hi: 'Time to fold the laundry! 👕' },
   { label: 'watering the plant 💧', spot: 'plant', bub: '💧', time: 7, hi: 'This plant is thirsty! 💧' },
+  { label: 'resting in her room 🛏️', spot: 'parents', bub: '😴', time: 10, hi: 'I\'m going to rest in my room for a little bit! 🛏️' },
+  { label: 'picking an outfit 👗', spot: 'dresser', bub: '👗', time: 8, hi: 'I\'m going to pick a new outfit! 👗' },
+  { label: 'watching TV 📺', tv: true, bub: '📺', time: 12, hi: 'I\'m going to watch my favorite show! 📺' },
 ];
 let lastAct = null;
 function momNext() {
@@ -821,10 +866,18 @@ function momNext() {
       after(3, () => tok === momToken && momNext());
     });
   }
+  else if (a.tv) {
+    goal('Mom is ' + a.label);
+    momGo(momRoute({ x: -1.9, z: -3.35 }), () => {
+      if (tok !== momToken) return;
+      momSitSofa(); setTV(true); momBubbleShow(a.bub);
+      after(a.time, () => { if (tok !== momToken) return; momBubbleShow(null); momNext(); });
+    });
+  }
   else {
     const sp = SPOTS[a.spot];
     goal('Mom is ' + a.label);
-    momGo(momRoute(sp, sp.kitchen), () => {
+    momGo(momRoute(sp, sp.room), () => {
       if (tok !== momToken) return;
       mom.g.rotation.y = sp.ry; momBubbleShow(a.bub);
       after(a.time, () => { if (tok !== momToken) return; momBubbleShow(null); momNext(); });
@@ -959,6 +1012,7 @@ function setNight(on) {
   lamps.forEach(l => (l.visible = on));
 }
 const dadBubble = sprite('🍝', 0.9, true, house.root); dadBubble.visible = false;
+const stoveIcon = sprite('🍳', 0.9, false, house.root); stoveIcon.position.set(-17.6, 2.6, -8.4); stoveIcon.visible = false;
 let dadAway = false;
 function dadLeave(tok) {
   dadAway = true;
@@ -1033,7 +1087,7 @@ function enterPark() {
   enterPlace(park, 0, 9.5, Math.PI);
   kids.forEach(resetKid);
   kids[0].g.position.set(-2, 0, 6.8); kids[1].g.position.set(2.2, 0, 7.2);
-  if (!parkBundle) { parkBundle = makeBundle(baby ? baby.color : '#a8d8ff', park.stroller); parkBundle.position.set(0.1, 1.15, 0); parkBundle.scale.setScalar(0.8); }
+  if (!parkBundle) { parkBundle = person(babyLook(), park.stroller); setSit(parkBundle, true); parkBundle.g.position.set(0.05, 1.1 - 0.8 * 0.28, 0); parkBundle.g.rotation.y = -Math.PI / 2; }
   setStage('park'); parkHearts = 0; saveGame('park');
   kids.forEach((k, i) => (k.nextNeed = T + 3 + i * 3));
   say(`Have fun! I'll sit here on the bench with ${baby ? baby.name : 'Jack'}. 🌳`);
@@ -1055,12 +1109,17 @@ function morning() {
 let days = 0, dayHearts = 0, parkHearts = 0;
 const DAY_GOAL = 8, PARK_GOAL = 6;
 function moveKids(pl) { for (const k of kids) for (const o of [k.g, k.label, k.bubble, k.heldS]) pl.root.add(o); }
+const babyLook = () => ({ skin: SKIN, eyes: EYES, hair: '#6e4124', shirt: baby ? baby.color : '#a8d8ff', pants: baby ? baby.color : '#a8d8ff', shoes: '#ffffff', style: 'baby', s: 0.28, head: 1.55, bigEyes: 1.15 });
 function setupBaby() {
   if (!house.crib) buildCrib(true);
   house.cribBlanket.material = mat(baby.color);
   if (baby.bundle) return;
-  baby.bundle = makeBundle(baby.color, house.root);
-  baby.bundle.position.set(8.15, 0.95, -7.8); baby.bundle.rotation.y = -Math.PI / 2; baby.bundle.scale.setScalar(0.85);
+  baby.P = person(babyLook(), house.root);
+  baby.bundle = baby.P.g;
+  baby.P.g.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
+  baby.baseY = 0.78 + 0.3 * baby.P.s;
+  baby.P.g.position.set(8 + baby.P.top / 2, baby.baseY, -7.8);
+  baby.cover = box(0.6, 0.08, 0.8, baby.color, 8.32, 0.98, -7.8, house.root);
   baby.bubble = sprite('🍼', 0.8, true, house.root); baby.bubble.position.set(8, 2.2, -7.8); baby.bubble.visible = false;
   baby.label = label(baby.name, house.root); baby.label.position.set(8, 1.75, -7.8);
   baby.pos = { x: 8, z: -7.8 };
@@ -1072,7 +1131,7 @@ function enterHome2() {
   if (mom.P.belly) { mom.P.rig.remove(mom.P.belly); mom.P.belly = null; }
   setupBaby();
   const first = days === 0; days++; dayHearts = 0;
-  momToken++; mom.path = []; momInKitchen = false;
+  momToken++; mom.path = []; momRoom = 'living';
   mom.g.visible = true; setSit(mom.P, false); mom.g.position.set(SPOTS.crib.x, 0, SPOTS.crib.z); mom.g.rotation.y = SPOTS.crib.ry;
   kids.forEach(resetKid);
   kids[0].g.position.set(-2, 0, 3); kids[1].g.position.set(4, 0, 2.5);
@@ -1093,7 +1152,7 @@ function enterHome2() {
 }
 
 // needs
-const KID_NEEDS = ['apple', 'teddy', 'ball', 'book', 'hug', 'play', 'play'], BABY_NEEDS = ['bottle', 'hug', 'teddy'];
+const KID_NEEDS = ['apple', 'meal', 'meal', 'teddy', 'ball', 'book', 'hug', 'play', 'play', 'tv'], BABY_NEEDS = ['bottle', 'hug', 'teddy'];
 function careList() { return stage === 'care2' && baby ? [...kids, baby] : stage === 'care1' || stage === 'night' || stage === 'park' ? kids : []; }
 const PARK_NEEDS = ['icecream', 'bread', 'hug', 'swing', 'slide', 'swing', 'slide'];
 function giveNeed(k) {
@@ -1104,13 +1163,16 @@ function giveNeed(k) {
     drawBottom(); return;
   }
   if (stage === 'night') {
-    k.need = nightHearts >= NIGHT_GOAL ? 'sleep' : pick(['apple', 'book', 'hug', 'teddy'].filter(n => n !== k.last && n !== k.held));
+    k.need = nightHearts >= NIGHT_GOAL ? 'sleep' : pick(['meal', 'meal', 'book', 'hug', 'teddy'].filter(n => n !== k.last && n !== k.held));
+    if (k.need === 'meal') k.need = pick(MEALS.filter(m => m !== k.held));
     k.last = k.need; k.needT = 0;
     setSprite(k.bubble, ITEMS[k.need], true); k.bubble.visible = true;
     drawBottom(); return;
   }
   const opts = (k === baby ? BABY_NEEDS : KID_NEEDS).filter(n => n !== k.last && n !== k.held && !(n === 'sleep' && T - k.lastSleep < 45) && !(n === 'play' && T - k.lastPlay < 35));
-  k.need = pick(opts); k.last = k.need; k.needT = 0;
+  k.need = pick(opts);
+  if (k.need === 'meal') k.need = pick(MEALS.filter(m => m !== k.held && m !== k.last));
+  k.last = k.need; k.needT = 0;
   setSprite(k.bubble, ITEMS[k.need], true); k.bubble.visible = true;
   drawBottom();
 }
@@ -1128,6 +1190,8 @@ function fulfill(k) {
   if (was === 'sleep') say(`Night night, ${k.name}! 💤`, '⭐');
   else if (was === 'swing') say(`Wheee! ${k.name} is swinging! Stand close to push! 🎠`, '⭐');
   else if (was === 'slide') say(`Whoosh! ${k.name} loves the slide! 🛝`, '⭐');
+  else if (was === 'tv') say(`Cartoon time! ${k.name} is watching TV! 📺`, '⭐');
+  else if (MEALS.includes(was)) say(`Yum! ${k.name} loves your ${FOOD[was].replace(/^a /, '')}! 😋`, '⭐');
   else if (was === 'bread') say(`${k.name} is feeding the ducks! Quack quack! 🦆`, '⭐');
   else if (was === 'play') say(`Yay, the playroom! Play with ${k.name}! 🎉`, '⭐');
   else say(pick([`${k.name} is so happy! 💗`, `Great job! ${k.name} loves you!`, `${k.name} says thank you!`, was === 'hug' ? 'What a big hug! 🤗' : `${k.name} keeps the ${ITEMS[was]}! Yay!`]), '⭐');
@@ -1247,6 +1311,33 @@ function touchThings() {
       if (stage === 'h3') say(`You got a bottle! 🍼 Bring it to ${baby.name}.`, '⭐');
     }
   }
+  if (place === house) {
+    const nearTV = boxDist(house.tvBox, p.x, p.z) < 0.6;
+    if (nearTV && !player.nearTV) {
+      setTV(!tvOn); sfx('pick');
+      say(tvOn ? 'You turned the TV on! 📺' : 'You turned the TV off. 📺', '⭐');
+      if (!tvOn) kids.forEach(k => { if (k.watching) { k.watching = false; setSit(k.P, false); k.g.position.y = 0; k.pause = 0.5; } });
+    }
+    player.nearTV = nearTV;
+    const nearStove = boxDist(house.stoveBox, p.x, p.z) < 0.7;
+    if (cooking) {
+      if (!nearStove) { cooking = null; say('Come back to the stove to finish cooking! 🍳', '⭐'); }
+      else {
+        cooking.t += lastDt;
+        const n = Math.min(3, Math.floor(cooking.t / 0.85) + 1);
+        say(`Cooking ${FOOD[cooking.food]}… ${'🍳'.repeat(n)}`, '⭐');
+        if (cooking.t >= 2.6) {
+          setCarry(cooking.food); sfx('yay');
+          burst(house.root, -17.6, 2, -8.4, ITEMS[cooking.food], 3);
+          say(`Your ${FOOD[cooking.food].replace(/^a /, '')} is ready! Bring it to ${cooking.kid.name}! 😋`, '⭐');
+          cooking = null;
+        }
+      }
+    } else if (nearStove) {
+      const want = careList().find(k => k !== baby && MEALS.includes(k.need) && player.carry !== k.need);
+      if (want) { cooking = { food: want.need, kid: want, t: 0 }; sfx('pick'); }
+    }
+  }
   if (stage === 'bedtime' && boxDist(BEDS[2].o, p.x, p.z) < 0.7) playerSleep();
   if (stage === 'ready1' && house.kitBox && boxDist(house.kitBox, p.x, p.z) < 0.6) {
     setStage('ready1b'); momBubbleShow(null); buildCrib();
@@ -1272,12 +1363,12 @@ function touchThings() {
     if (d > 1.3) continue;
     if (LEAD.includes(k.need)) {
       k.mode = 'follow'; k.ti = Math.max(0, player.trail.length - 1); sfx('pick');
-      say({ sleep: `${k.name} is sleepy! 😴 Walk to the bedroom and ${k.name} will follow you.`, play: `${k.name} wants to play! 🧩 Walk to the playroom and ${k.name} will follow you.`, swing: `${k.name} wants to go on the swings! 🎠 Walk there and ${k.name} will follow you.`, slide: `${k.name} wants to go down the slide! 🛝 Walk there and ${k.name} will follow you.` }[k.need], '⭐');
+      say({ tv: `${k.name} wants to watch TV! 📺 Walk to the TV and ${k.name} will follow you.`, sleep: `${k.name} is sleepy! 😴 Walk to the bedroom and ${k.name} will follow you.`, play: `${k.name} wants to play! 🧩 Walk to the playroom and ${k.name} will follow you.`, swing: `${k.name} wants to go on the swings! 🎠 Walk there and ${k.name} will follow you.`, slide: `${k.name} wants to go down the slide! 🛝 Walk there and ${k.name} will follow you.` }[k.need], '⭐');
       drawBottom();
     } else if (k.need && (k.need === 'hug' || player.carry === k.need)) fulfill(k);
     else if (k.need && T > k.hintT) {
       k.hintT = T + 4; sfx('no');
-      say(player.carry ? `Hmm, ${k.name} wants ${ITEMS[k.need]}, not ${ITEMS[player.carry]}.` : `${k.name} wants ${ITEMS[k.need]}! Go get one.`, '⭐');
+      say(MEALS.includes(k.need) && player.carry !== k.need ? `${k.name} wants ${FOOD[k.need]}! Cook it at the stove in the kitchen. 🍳` : player.carry ? `Hmm, ${k.name} wants ${ITEMS[k.need]}, not ${ITEMS[player.carry]}.` : `${k.name} wants ${ITEMS[k.need]}! Go get one.`, '⭐');
     } else if (!k.need && T > k.giggleT) {
       k.giggleT = T + 6; k.happyT = 0.6; sfx('giggle');
       const y = k === baby ? 1.5 : k.P.top + 0.3, pos = k === baby ? baby.pos : k.g.position;
@@ -1331,7 +1422,7 @@ function updateHouse(dt) {
         if (k.pause <= 0 && k.watching) { k.watching = false; setSit(k.P, false); p.y = 0; }
       } else {
         if (!k.path.length) {
-          if (place === house && Math.random() < 0.3) { const tvs = TV_SPOTS[k.i]; k.path = [{ x: tvs.x, z: tvs.z }]; k.goTV = true; }
+          if (place === house && tvOn && Math.random() < 0.3) { const tvs = TV_SPOTS[k.i]; k.path = [{ x: tvs.x, z: tvs.z }]; k.goTV = true; }
           else { const w = place.wander; k.path = [{ x: rand(w.x1, w.x2), z: rand(w.z1, w.z2) }]; k.goTV = false; }
         }
         const ox = p.x, oz = p.z;
@@ -1368,6 +1459,11 @@ function updateHouse(dt) {
           bed.cover.visible = true;
           setSprite(k.bubble, '💤', true); k.bubble.visible = true; drawBottom();
         };
+      } else if (k.need === 'tv' && place === house && Math.hypot(p.x - 1, p.z + 5.6) < 2.8) {
+        fulfill(k); k.mode = 'busy';
+        const tvs = TV_SPOTS[k.i];
+        k.path = [{ x: tvs.x, z: tvs.z }];
+        k.onArrive = () => { k.mode = 'watch'; k.busyUntil = T + 12; setSit(k.P, true); p.y = -0.8 * k.P.s; k.g.rotation.y = Math.PI; if (!tvOn) setTV(true); drawBottom(); };
       } else if (k.need === 'swing' && place === park && Math.hypot(p.x - SWING_AREA.x, p.z - SWING_AREA.z) < 3) {
         fulfill(k); k.mode = 'busy';
         const sw = SWINGS[k.i];
@@ -1386,6 +1482,8 @@ function updateHouse(dt) {
           drawBottom();
         };
       }
+    } else if (k.mode === 'watch') {
+      if (T > k.busyUntil || !tvOn) { setSit(k.P, false); p.y = 0; k.mode = 'wander'; k.nextNeed = T + rand(4, 7); k.pause = 1; drawBottom(); }
     } else if (k.mode === 'swing') {
       const sw = SWINGS[k.i], a = Math.sin(T * 2.2) * 0.55;
       sw.pivot.rotation.x = a;
@@ -1421,7 +1519,7 @@ function updateHouse(dt) {
         drawBottom();
       }
     }
-    const busyMode = ['play', 'swing', 'slide'].includes(k.mode);
+    const busyMode = ['play', 'swing', 'slide', 'watch'].includes(k.mode);
     if (k.mode !== 'sleep' && !busyMode) animateWalk(k.P, moving, dt, 1.6);
     if (k.mode === 'sleep') {
       k.label.position.set(bed.x, 1.7 + 0.4, bed.z - 0.6);
@@ -1444,9 +1542,18 @@ function updateHouse(dt) {
   }
   if (place === house && baby && baby.bundle) {
     if (list.includes(baby) && !baby.need && T > baby.nextNeed) { if (list.filter(x => x.need).length < 2) giveNeed(baby); else baby.nextNeed = T + 2; }
-    if (baby.need) { baby.needT += dt; baby.bundle.rotation.z = Math.sin(T * (baby.needT > 15 ? 14 : 5)) * 0.06; }
-    else baby.bundle.rotation.z *= 0.9;
-    if (baby.happyT > 0) { baby.happyT -= dt; baby.bundle.position.y = 0.95 + Math.sin(Math.max(0, baby.happyT) / 0.8 * Math.PI) * 0.25; }
+    const BP = baby.P;
+    if (baby.need) {
+      baby.needT += dt;
+      const w = Math.sin(T * (baby.needT > 15 ? 14 : 6));
+      BP.A[0].rotation.x = -1.2 + w * 0.5; BP.A[1].rotation.x = -1.2 - w * 0.5;
+      BP.L[0].rotation.x = -0.5 + w * 0.4; BP.L[1].rotation.x = -0.5 - w * 0.4;
+      BP.mouth.rotation.z = baby.needT > 15 ? 0 : Math.PI;
+    } else {
+      BP.A[0].rotation.x = -0.4 + Math.sin(T * 1.5) * 0.15; BP.A[1].rotation.x = -0.4 - Math.sin(T * 1.5) * 0.15;
+      BP.L.forEach(l => (l.rotation.x *= 0.9)); BP.mouth.rotation.z = Math.PI;
+    }
+    if (baby.happyT > 0) { baby.happyT -= dt; BP.g.position.y = baby.baseY + Math.sin(Math.max(0, baby.happyT) / 0.8 * Math.PI) * 0.12; BP.A.forEach(a => (a.rotation.x = -2.6)); }
     if (baby.held) { baby.heldS.visible = true; setSprite(baby.heldS, ITEMS[baby.held]); baby.heldS.position.set(7.6, 1.45, -7.4); }
     baby.bubble.position.y = 2.3 + Math.sin(T * 4) * 0.08;
   }
@@ -1460,6 +1567,8 @@ function updateFx(dt) {
   }
   if (ringT > 0) { ringT -= dt; ring.material.opacity = ringT * 1.6; ring.scale.setScalar(1 + (0.5 - ringT) * 2); } else ring.material.opacity = 0;
   for (const pl of [house, hosp, park]) for (const id in pl.st) { const s = pl.st[id]; s.icon.position.y = s.y + Math.sin(T * 3 + s.o.x) * 0.1; }
+  stoveIcon.visible = place === house && careList().some(k => MEALS.includes(k.need));
+  stoveIcon.position.y = 2.6 + Math.sin(T * 3) * 0.1;
   // where the yellow arrow points
   let at = null;
   if (stage === 'ready1') at = { x: 8, y: 2.6, z: -7.6 };
@@ -1476,6 +1585,7 @@ function updateFx(dt) {
   else if (place === house) {
     const f = kids.find(k => k.mode === 'follow'), pp = player.g.position;
     if (f && f.need === 'sleep') at = inBedroom(pp) ? { x: BEDS[f.i].x, y: 2.6, z: BEDS[f.i].z } : { x: 12, y: 3.8, z: -6 };
+    else if (f && f.need === 'tv') at = { x: 1, y: 3.6, z: -8.4 };
     else if (f && f.need === 'play') at = inPlayroom(pp) ? { x: PLAY[f.i].x, y: 2.4, z: PLAY[f.i].z } : { x: 12, y: 3.8, z: 4 };
   }
   arrow.visible = !!at;
@@ -1501,9 +1611,10 @@ function updateCamera(dt) {
 }
 
 const clock = new THREE.Clock();
-let tvT = -1;
+let tvT = -1, lastDt = 0, cooking = null;
 function loop() {
   const dt = Math.min(clock.getDelta(), 0.05);
+  lastDt = dt;
   T += dt;
   for (let i = timers.length - 1; i >= 0; i--) if (T >= timers[i].t) { const t = timers.splice(i, 1)[0]; t.f(); }
   for (let i = tweens.length - 1; i >= 0; i--) {
@@ -1514,7 +1625,7 @@ function loop() {
   if (place === house || place === park) updateHouse(dt);
   if (place === park) { park.ducks.forEach((d, i) => { d.position.y = 0.1 + Math.sin(T * 2 + i) * 0.04; d.rotation.y += dt * 0.3 * (i % 2 ? 1 : -1); }); momP.hd.rotation.z = Math.sin(T * 1.1) * 0.06; }
   updateFx(dt);
-  if (place === house && (T - tvT > 0.08)) { tvT = T; drawTV(T); }
+  if (place === house && tvOn && (T - tvT > 0.08)) { tvT = T; drawTV(T); }
   updateCamera(dt);
   renderer.render(scene, camera);
   requestAnimationFrame(loop);
