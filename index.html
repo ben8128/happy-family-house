@@ -1,0 +1,1436 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Family House">
+<meta name="theme-color" content="#ff6f9f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Happy Family House</title>
+<meta name="claude:search" content="A 3D family game for kids, played from the ground behind your character. You are the babysitter: help Mom get ready for baby number three, take care of two little sisters while Mom is out, then go to the hospital where the baby is born, and bring everyone home. Walk into things to pick them up. A cozy caring and babysitting game like a virtual family game.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#3b2748;--pink:#ff6f9f;--pinkd:#c93d70;--sky:#bfe6ff;--sun:#ffd166}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;background:var(--sky);color:var(--ink);font:18px/1.35 Fredoka,ui-rounded,"SF Pro Rounded","Trebuchet MS",system-ui,sans-serif}
+#game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#say{position:fixed;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:min(700px,calc(100vw - 200px));background:#fff;border-radius:22px;padding:10px 18px;font-size:clamp(17px,2.5vw,23px);box-shadow:0 6px 0 rgba(59,39,72,.15);display:flex;gap:10px;align-items:baseline;z-index:5}
+#say[hidden]{display:none}
+#say b{color:var(--pinkd);white-space:nowrap;flex:none}
+#top{position:fixed;top:12px;right:12px;display:flex;gap:8px;z-index:6}
+.pill{background:#fff;border-radius:999px;padding:6px 14px;font:700 22px Fredoka,ui-rounded,system-ui,sans-serif;box-shadow:0 4px 0 rgba(59,39,72,.15);border:0;color:var(--ink);min-height:44px;min-width:44px;cursor:pointer}
+#goal{position:fixed;top:78px;left:12px;white-space:pre-line;background:#fff;border-radius:16px;padding:6px 12px;font-weight:600;font-size:16px;box-shadow:0 4px 0 rgba(59,39,72,.15);z-index:5;max-width:200px}
+#goal:empty{display:none}
+#bottom{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:8px;justify-content:center;width:max-content;max-width:96vw;z-index:5}
+.chip{background:#fff;border-radius:999px;padding:5px 14px;font-weight:600;font-size:19px;box-shadow:0 4px 0 rgba(59,39,72,.15);border:3px solid var(--c,#fff)}
+.chip.need{animation:wig 1s infinite}
+.chip.carry{background:#fff7d6;border-color:var(--sun)}
+@keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(255,214,229,.94);z-index:10;text-align:center;overflow:auto}
+.screen[hidden]{display:none}
+.card{max-width:560px}
+h1{font-size:clamp(38px,7vw,58px);line-height:1.05;margin:0 0 10px;color:var(--pinkd)}
+.sub{font-size:21px;margin:0 0 18px}
+.field{display:flex;align-items:center;gap:10px;justify-content:center;margin:0 auto 12px;max-width:420px;font-size:20px;font-weight:600}
+.field span{flex:none;width:150px;text-align:right}
+.field input{-webkit-user-select:text;user-select:text;flex:1;font:600 22px Fredoka,ui-rounded,system-ui,sans-serif;padding:9px 14px;border-radius:16px;border:3px solid #fff;color:var(--ink)}
+.go{font:700 26px Fredoka,ui-rounded,system-ui,sans-serif;background:var(--pink);color:#fff;border:0;border-radius:999px;padding:14px 38px;box-shadow:0 6px 0 var(--pinkd);cursor:pointer;margin-top:10px}
+.go.alt{background:#fff;color:var(--pinkd);box-shadow:0 6px 0 rgba(59,39,72,.15);font-size:21px;padding:11px 28px}
+.go:active{transform:translateY(4px);box-shadow:0 2px 0 var(--pinkd)}
+.pick{display:flex;gap:14px;justify-content:center;margin:6px 0 18px}
+.pick button{font:700 24px Fredoka,ui-rounded,system-ui,sans-serif;background:#fff;border:4px solid #fff;border-radius:22px;padding:12px 22px;cursor:pointer;color:var(--ink);box-shadow:0 5px 0 rgba(59,39,72,.15)}
+.pick button[aria-pressed=true]{border-color:var(--pink);background:var(--sun)}
+button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offset:3px}
+.keys{font-size:16px;color:#6b5878;margin:14px 0 0}
+#big{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(0);font:700 clamp(30px,6vw,54px)/1.1 Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 4px 0 var(--pinkd),0 0 24px rgba(201,61,112,.7);text-align:center;pointer-events:none;z-index:8;transition:transform .35s cubic-bezier(.3,1.6,.5,1);width:90vw}
+#big.on{transform:translate(-50%,-50%) scale(1)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:7;transition:opacity 1.6s}
+#trip{position:fixed;inset:0;background:#8fd16a;z-index:9;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;overflow:hidden}
+#trip[hidden]{display:none}
+#trip p{font:700 clamp(28px,5vw,44px) Fredoka,ui-rounded,system-ui,sans-serif;color:#fff;text-shadow:0 3px 0 #3b8a2a;margin:0}
+#road{position:relative;width:100%;height:110px;background:#6b6f7a;border-top:8px solid #f2dcae;border-bottom:8px solid #f2dcae}
+#road::after{content:"";position:absolute;left:0;right:0;top:50%;border-top:6px dashed #fff}
+#car{position:absolute;top:10px;font-size:80px;line-height:1;animation:drive 2.6s linear forwards;transform:scaleX(-1)}
+@keyframes drive{from{left:-120px}to{left:100%}}
+#joy{position:fixed;left:24px;bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.35);border:4px solid rgba(255,255,255,.85);z-index:6;touch-action:none;display:none;box-shadow:0 4px 0 rgba(59,39,72,.15)}
+#knob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(59,39,72,.25);pointer-events:none}
+@media(pointer:coarse){#joy{display:block}#bottom{left:auto;right:12px;transform:none;justify-content:flex-end;max-width:calc(100vw - 200px)}}
+@media(max-width:700px){#say{top:64px;max-width:94vw}#goal{top:12px;max-width:46vw}}
+@media(prefers-reduced-motion:reduce){.chip.need{animation:none}#big{transition:none}#car{animation:none;left:45%}}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="say" hidden><b id="who"></b><span id="words"></span></div>
+<div id="goal"></div>
+<div id="top">
+  <div class="pill" id="hearts" title="Happy hearts">💗 0</div>
+  <button class="pill" id="mute" aria-label="Sound on or off">🔊</button>
+  <button class="pill" id="restart" aria-label="Start the game over" title="Start over">🔄</button>
+</div>
+<div id="bottom"></div>
+<div id="joy" aria-label="Joystick: push up to walk, left and right to turn"><div id="knob"></div></div>
+<div id="big"></div>
+<div id="flash"></div>
+<div id="trip" hidden><span id="tripEmoji" hidden style="font-size:110px;line-height:1"></span><p id="tripText">Driving to the hospital…</p><div id="road"><span id="car">🚗</span></div></div>
+
+<div id="start" class="screen">
+  <div class="card">
+    <h1>Happy Family House</h1>
+    <p class="sub">Mom is having baby number 3! You're the babysitter! Help get ready, and take care of Lily and Rosie.</p>
+    <label class="field"><span>Kid, age 5:</span><input id="n5" maxlength="12" value="Lily"></label>
+    <label class="field"><span>Kid, age 3:</span><input id="n3" maxlength="12" value="Rosie"></label>
+    <button class="go" id="cont" hidden>Keep playing ▶</button>
+    <p class="keys" id="contWhere" hidden></p>
+    <button class="go" id="play">Let's play!</button>
+    <p class="keys">Walk with the arrow keys or the joystick (left and right turn), or tap where you want to go.<br>Walk into things to pick them up!</p>
+  </div>
+</div>
+
+
+<script src="three.min.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+// ---------- renderer ----------
+const canvas = $('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.5 : 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color('#bfe6ff');
+const camera = new THREE.PerspectiveCamera(55, 1, 0.1, 200);
+function resize() { renderer.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+const hemi = new THREE.HemisphereLight(0xffffff, 0xe6c3a0, 0.78); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff4e6, 0.62);
+sun.position.set(5, 20, 10); sun.target.position.set(0, 0, 0); scene.add(sun.target); sun.castShadow = true; sun.shadow.mapSize.set(TOUCH ? 1024 : 2048, TOUCH ? 1024 : 2048);
+Object.assign(sun.shadow.camera, { left: -27, right: 27, top: 27, bottom: -27, near: 1, far: 70 });
+scene.add(sun);
+
+// ---------- helpers ----------
+const mats = {};
+const mat = c => mats[c] || (mats[c] = new THREE.MeshStandardMaterial({ color: c, roughness: 0.75 }));
+function mesh(geo, c, x, y, z, p) {
+  const m = new THREE.Mesh(geo, typeof c === 'string' ? mat(c) : c);
+  m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; p.add(m); return m;
+}
+const box = (w, h, d, c, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), c, x, y, z, p);
+const ball = (r, c, x, y, z, p) => mesh(new THREE.SphereGeometry(r, 20, 14), c, x, y, z, p);
+const cyl = (rt, rb, h, c, x, y, z, p) => mesh(new THREE.CylinderGeometry(rt, rb, h, 20), c, x, y, z, p);
+const grp = (x, y, z, p, ry = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; p.add(g); return g; };
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function shade(c, k) { const col = new THREE.Color(c); col.multiplyScalar(k); return '#' + col.getHexString(); }
+function angTo(a, b) { const d = b - a; return Math.atan2(Math.sin(d), Math.cos(d)); }
+
+const texCache = {};
+function emojiTex(e, bubble) {
+  const c = document.createElement('canvas'); c.width = c.height = 128;
+  const x = c.getContext('2d');
+  if (bubble) {
+    x.fillStyle = '#fff'; x.strokeStyle = '#ff6f9f'; x.lineWidth = 6;
+    x.beginPath(); x.arc(64, 58, 52, 0, 7); x.fill(); x.stroke();
+    x.beginPath(); x.moveTo(52, 106); x.lineTo(64, 124); x.lineTo(76, 106); x.fill();
+  }
+  x.font = (bubble ? 62 : 96) + 'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+  x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText(e, 64, bubble ? 62 : 70);
+  return new THREE.CanvasTexture(c);
+}
+function tex(e, bubble) { const k = e + (bubble ? '•' : ''); return texCache[k] || (texCache[k] = emojiTex(e, bubble)); }
+function sprite(e, size, bubble, parent = scene) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(e, bubble), depthTest: false, transparent: true }));
+  s.scale.set(size, size, 1); s.renderOrder = 10; parent.add(s); return s;
+}
+function setSprite(s, e, bubble) { s.material.map = tex(e, bubble); s.material.needsUpdate = true; }
+function label(txt, parent) {
+  const c = document.createElement('canvas'); c.height = 64;
+  let x = c.getContext('2d'); x.font = '600 34px Fredoka, ui-rounded, system-ui, sans-serif';
+  const w = Math.ceil(Math.max(110, x.measureText(txt).width + 34)); c.width = w;
+  x = c.getContext('2d');
+  x.fillStyle = 'rgba(255,255,255,0.92)';
+  x.beginPath(); x.moveTo(24, 6); x.arcTo(w, 6, w, 58, 24); x.arcTo(w, 58, 0, 58, 24); x.arcTo(0, 58, 0, 6, 24); x.arcTo(0, 6, w, 6, 24); x.fill();
+  x.fillStyle = '#3b2748'; x.font = '600 34px Fredoka, ui-rounded, system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(txt, w / 2, 33);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), depthTest: false, transparent: true }));
+  s.scale.set(0.4 * w / 64, 0.4, 1); s.renderOrder = 9; parent.add(s); return s;
+}
+
+// timers & tweens
+let T = 0;
+const timers = [], tweens = [];
+const after = (s, f) => timers.push({ t: T + s, f });
+const tween = (d, f, done) => tweens.push({ s: T, d, f, done });
+const easeBack = k => 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+
+// ---------- sound ----------
+let ac = null, muted = false;
+const NOTES = { pick: [660, 880], yay: [523, 659, 784, 1046], no: [330, 247], magic: [523, 659, 784, 988, 1175, 1318, 1568], giggle: [880, 988, 880, 1046], build: [262, 330, 392, 523], door: [392, 330] };
+function sfx(kind) {
+  if (muted) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+  NOTES[kind].forEach((f, i) => {
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'triangle'; o.frequency.value = f;
+    const t = ac.currentTime + i * 0.09;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.15, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.3);
+  });
+}
+$('restart').addEventListener('click', () => location.reload());
+$('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; });
+
+// ---------- people ----------
+const blush = new THREE.MeshBasicMaterial({ color: '#ff8fa3', transparent: true, opacity: 0.4 });
+function person(o, parent) {
+  const s = o.s || 0.75, h = o.head || 0.9, style = o.style || 'short';
+  const g = new THREE.Group(); parent.add(g); g.scale.setScalar(s);
+  const rig = new THREE.Group(); g.add(rig);
+  const skin = o.skin, top = o.shirt, bottom = o.pants || o.shirt, shoe = o.shoes || '#ffffff', hc = o.hair;
+  const L = [-0.16, 0.16].map(px => {
+    const q = new THREE.Group(); q.position.set(px, 0.95, 0); rig.add(q);
+    if (o.shorts) { cyl(0.16, 0.15, 0.38, bottom, 0, -0.17, 0, q); cyl(0.095, 0.085, 0.5, skin, 0, -0.6, 0, q); }
+    else cyl(0.15, 0.125, 0.84, bottom, 0, -0.42, 0, q);
+    ball(0.1, '#ffffff', 0, -0.84, 0, q).scale.set(1, 0.5, 1);
+    ball(0.15, shoe, 0, -0.89, 0.07, q).scale.set(0.95, 0.55, 1.45);
+    return q;
+  });
+  cyl(0.32, 0.36, 0.72, top, 0, 1.32, 0, rig).scale.z = 0.8;
+  ball(0.33, top, 0, 1.67, 0, rig).scale.set(1.1, 0.45, 0.82);
+  ball(0.36, o.dress ? top : bottom, 0, 0.98, 0, rig).scale.set(1, 0.42, 0.8);
+  if (o.dress) cyl(0.34, 0.58, 0.55, top, 0, 0.84, 0, rig).scale.z = 0.85;
+  const belly = o.belly ? ball(0.37, top, 0, 1.22, 0.2, rig) : null;
+  if (o.stripe) cyl(0.335, 0.345, 0.12, o.stripe, 0, 1.3, 0, rig).scale.z = 0.82;
+  cyl(0.1, 0.11, 0.2, skin, 0, 1.8, 0, rig);
+  const A = [-0.41, 0.41].map(px => {
+    const q = new THREE.Group(); q.position.set(px, 1.62, 0); rig.add(q);
+    ball(0.12, top, 0, 0, 0, q);
+    cyl(0.11, 0.1, 0.32, top, 0, -0.16, 0, q);
+    cyl(0.075, 0.068, 0.4, skin, 0, -0.5, 0, q);
+    ball(0.09, skin, 0, -0.74, 0.01, q).scale.set(0.9, 1.1, 0.7);
+    q.rotation.z = px < 0 ? -0.12 : 0.12;
+    return q;
+  });
+  const hd = new THREE.Group(); hd.position.y = 1.8 + 0.45 * h; hd.scale.setScalar(h); rig.add(hd);
+  ball(0.5, skin, 0, 0, 0, hd).scale.set(1, 1.02, 0.96);
+  for (const sx of [-1, 1]) ball(0.09, skin, sx * 0.47, -0.04, 0, hd).scale.set(0.5, 1, 0.8);
+  const big = o.bigEyes || 1, eyeC = o.eyes || '#6a4226';
+  for (const sx of [-1, 1]) {
+    const e = new THREE.Group(); e.position.set(sx * 0.165, -0.035, 0.425); e.scale.setScalar(big); hd.add(e);
+    ball(0.085, '#fbf8f4', 0, 0, 0, e).scale.set(1.28, 0.98, 0.5);
+    ball(0.054, shade(eyeC, 0.55), 0, -0.004, 0.03, e).scale.set(1, 1, 0.4);
+    ball(0.045, eyeC, 0, -0.004, 0.036, e).scale.set(1, 1, 0.4);
+    ball(0.022, '#120a10', 0, -0.004, 0.044, e).scale.set(1, 1, 0.4);
+    ball(0.014, '#ffffff', 0.018, 0.018, 0.052, e);
+    mesh(new THREE.SphereGeometry(0.09, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.22), shade(skin, 0.95), 0, 0.004, 0, e).scale.set(1.28, 1.0, 0.56);
+    box(0.17, 0.014, 0.02, '#2a1a14', 0, 0.071, 0.03, e);
+    box(0.045, 0.013, 0.015, '#2a1a14', sx * 0.095, 0.072, 0.02, e).rotation.z = sx * 0.45;
+    const br = mesh(new THREE.TorusGeometry(0.075, 0.013, 6, 12, Math.PI * 0.7), shade(hc, 0.85), sx * 0.17, 0.17 + (big - 1) * 0.1, 0.43, hd);
+    br.rotation.z = Math.PI * 0.15;
+    mesh(new THREE.SphereGeometry(0.075, 12, 8), blush, sx * 0.28, -0.17, 0.4, hd).scale.set(1, 0.7, 0.3);
+  }
+  ball(0.042, shade(skin, 0.93), 0, -0.13, 0.48, hd).scale.set(1, 0.8, 0.8);
+  const mouth = mesh(new THREE.TorusGeometry(0.06, 0.016, 6, 12, Math.PI), '#c4566e', 0, -0.23, 0.44, hd);
+  mouth.rotation.z = Math.PI;
+  mesh(new THREE.SphereGeometry(0.535, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.56), hc, 0, 0.03, -0.02, hd).rotation.x = -0.28;
+  for (let a = -0.75; a <= 0.76; a += 0.3) {
+    const b = ball(0.15, hc, 0.44 * Math.sin(a), 0.27, 0.44 * Math.cos(a) - 0.04, hd);
+    b.scale.set(1, 0.6, 0.5); b.rotation.set(-0.5, a, 0);
+  }
+  if (style !== 'long') for (const sx of [-1, 1]) ball(0.16, hc, sx * 0.43, 0.12, -0.06, hd).scale.set(0.6, 1, 1);
+  const tie = o.tie || '#ff6f9f';
+  if (style === 'long') {
+    ball(0.5, hc, 0, -0.35, -0.2, hd).scale.set(1.05, 1.35, 0.6);
+    for (const sx of [-1, 1]) ball(0.15, hc, sx * 0.44, -0.22, 0.04, hd).scale.set(0.6, 1.9, 0.8);
+  }
+  if (style === 'pigtails') for (const sx of [-1, 1]) { ball(0.06, tie, sx * 0.47, 0.12, -0.12, hd); ball(0.19, hc, sx * 0.6, 0, -0.14, hd).scale.set(0.85, 1.3, 0.85); }
+  if (style === 'pony') { ball(0.06, tie, 0, 0.12, -0.5, hd); ball(0.19, hc, 0, -0.08, -0.57, hd).scale.set(0.8, 1.5, 0.8); }
+  if (style === 'bun') ball(0.22, hc, 0, 0.5, -0.15, hd);
+  if (o.glasses) {
+    for (const sx of [-1, 1]) mesh(new THREE.TorusGeometry(0.115, 0.016, 8, 24), '#3b2748', sx * 0.17, -0.04, 0.48, hd);
+    box(0.1, 0.02, 0.02, '#3b2748', 0, -0.02, 0.5, hd);
+  }
+  if (o.cap) mesh(new THREE.SphereGeometry(0.55, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.35), o.cap, 0, 0.12, 0, hd);
+  const P = { g, rig, L, A, hd, belly, mouth, s, h, wt: 0, sitting: false, top: (1.8 + 0.98 * h) * s };
+  return P;
+}
+function setSit(P, on) {
+  P.sitting = on;
+  P.L.forEach(l => (l.rotation.x = on ? -1.45 : 0));
+  P.A.forEach(a => (a.rotation.x = on ? -0.5 : 0));
+}
+function animateWalk(P, moving, dt, rate) {
+  if (P.sitting) return;
+  if (moving) {
+    P.wt += dt * rate * 6;
+    const s = Math.sin(P.wt);
+    P.L[0].rotation.x = s * 0.7; P.L[1].rotation.x = -s * 0.7;
+    P.A[0].rotation.x = -s * 0.6; P.A[1].rotation.x = s * 0.6;
+    P.rig.position.y = Math.abs(Math.cos(P.wt)) * 0.06;
+  } else {
+    const f = Math.max(0, 1 - dt * 10);
+    for (const l of [...P.L, ...P.A]) l.rotation.x *= f;
+    P.rig.position.y *= f;
+  }
+}
+function makeBundle(c, parent) {
+  const b = new THREE.Group(); parent.add(b);
+  ball(0.3, c, 0, 0, 0, b).scale.set(1, 0.75, 1.45);
+  ball(0.17, '#f6d5bd', 0, 0.12, 0.34, b);
+  ball(0.12, '#ffffff', 0, 0.2, 0.3, b).scale.set(1.5, 0.8, 1.2);
+  for (const sx of [-1, 1]) mesh(new THREE.TorusGeometry(0.03, 0.008, 6, 10, Math.PI), '#3b2748', sx * 0.06, 0.13, 0.5, b).rotation.z = Math.PI;
+  return b;
+}
+
+// family looks (light skin, brown hair, brown eyes)
+const SKIN = '#f6d5bd', EYES = '#6a4226';
+const LOOK = {
+  mom: { skin: SKIN, eyes: EYES, hair: '#5b3420', shirt: '#ff8fb1', pants: '#4a6fd6', shoes: '#ffffff', style: 'long', s: 0.72, head: 0.9 },
+  dad: { skin: shade(SKIN, 0.96), eyes: EYES, hair: '#4a2a18', shirt: '#5fb87a', pants: '#3b4a6b', shoes: '#6b4a32', style: 'short', glasses: true, s: 0.8, head: 0.9 },
+  you: { skin: SKIN, eyes: '#3d7bb8', hair: '#a8552c', shirt: '#ffb627', pants: '#3a9cff', shoes: '#ff6f9f', style: 'pony', tie: '#ff6f9f', s: 0.72, head: 0.95 },
+  k5: { skin: SKIN, eyes: EYES, hair: '#68391f', shirt: '#ff94c2', pants: '#ffe3ee', dress: true, shoes: '#b48cff', style: 'pigtails', tie: '#ffd23f', s: 0.56, head: 1.2 },
+  k3: { skin: SKIN, eyes: EYES, hair: '#5e3520', shirt: '#c9a7ff', stripe: '#ffffff', pants: '#fff0b8', dress: true, shoes: '#ff6b6b', style: 'bun', s: 0.45, head: 1.32 },
+  nurse: { skin: '#c98d62', eyes: '#3a2418', hair: '#2a1a12', shirt: '#4fd1c5', pants: '#4fd1c5', shoes: '#ffffff', style: 'bun', cap: '#ffffff', s: 0.75, head: 0.9 },
+};
+
+// ---------- places ----------
+function makePlace(w, d, floorC, wallC, H, cx = 0) {
+  const root = new THREE.Group(); root.visible = false; scene.add(root);
+  const P = { root, b: { x1: cx - w / 2, x2: cx + w / 2, z1: -d / 2, z2: d / 2 }, obs: [], walls: [], st: {} };
+  P.floor = mesh(new THREE.PlaneGeometry(w, d), floorC, cx, 0, 0, root);
+  P.floor.rotation.x = -Math.PI / 2; P.floor.castShadow = false;
+  for (const [x, z, ww, dd] of [[cx, -d / 2 - 0.15, w + 0.6, 0.3], [cx, d / 2 + 0.15, w + 0.6, 0.3], [cx - w / 2 - 0.15, 0, 0.3, d], [cx + w / 2 + 0.15, 0, 0.3, d]]) {
+    box(ww, H, dd, wallC, x, H / 2, z, root).castShadow = false;
+  }
+  return P;
+}
+function iwall(P, x1, z1, x2, z2, H, c) {
+  const w = Math.max(0.3, x2 - x1), d = Math.max(0.3, z2 - z1), x = (x1 + x2) / 2, z = (z1 + z2) / 2;
+  box(w, H, d, c, x, H / 2, z, P.root);
+  box(w + 0.04, 0.12, d + 0.04, '#ffffff', x, H, z, P.root);
+  const o = obst(P, x, z, w, d); P.walls.push(o); return o;
+}
+const obst = (P, x, z, w, d) => { const o = { x1: x - w / 2, x2: x + w / 2, z1: z - d / 2, z2: z + d / 2, x, z }; P.obs.push(o); return o; };
+function boxDist(o, x, z) { return Math.hypot(x - clamp(x, o.x1, o.x2), z - clamp(z, o.z1, o.z2)); }
+function collide(P, pos, r) {
+  pos.x = clamp(pos.x, P.b.x1 + r, P.b.x2 - r);
+  pos.z = clamp(pos.z, P.b.z1 + r, P.b.z2 - r);
+  for (const o of P.obs) {
+    const nx = clamp(pos.x, o.x1, o.x2), nz = clamp(pos.z, o.z1, o.z2);
+    const dx = pos.x - nx, dz = pos.z - nz, d2 = dx * dx + dz * dz;
+    if (d2 >= r * r) continue;
+    if (d2 > 1e-8) { const d = Math.sqrt(d2); pos.x = nx + dx / d * r; pos.z = nz + dz / d * r; }
+    else {
+      const pen = [pos.x - o.x1, o.x2 - pos.x, pos.z - o.z1, o.z2 - pos.z], m = Math.min(...pen);
+      if (m === pen[0]) pos.x = o.x1 - r; else if (m === pen[1]) pos.x = o.x2 + r; else if (m === pen[2]) pos.z = o.z1 - r; else pos.z = o.z2 + r;
+    }
+  }
+}
+function station(P, id, o, iconY) {
+  const icon = sprite('🍎', 0.9, false, P.root);
+  icon.position.set(o.x, iconY, o.z); icon.visible = false;
+  P.st[id] = { id, o, icon, y: iconY };
+}
+const ITEMS = { apple: '🍎', ball: '⚽', teddy: '🧸', book: '📚', hug: '💗', bottle: '🍼', flowers: '💐', sleep: '😴', play: '🧩' };
+const HOLDABLE = ['apple', 'ball', 'teddy', 'book', 'bottle'];
+
+// ===== the house: kitchen + your room (left), living room (middle), kids' bedroom + playroom (right) =====
+const house = makePlace(48, 18, '#f1d3a8', '#ffe6c9', 5, 0);
+const tvCanvas = document.createElement('canvas'); tvCanvas.width = 256; tvCanvas.height = 144;
+const tvTex = new THREE.CanvasTexture(tvCanvas);
+{
+  const R = house.root, H = 3.2;
+  // walls between rooms (doorways left open)
+  iwall(house, -12.15, -9, -11.85, -5.7, H, '#ffe6c9'); iwall(house, -12.15, -3.3, -11.85, 3.3, H, '#ffe6c9'); iwall(house, -12.15, 5.7, -11.85, 9, H, '#ffe6c9');
+  iwall(house, -24, -0.15, -12.15, 0.15, H, '#fff1e0');
+  iwall(house, 11.85, -9, 12.15, -7.2, H, '#ffe6c9'); iwall(house, 11.85, -4.8, 12.15, 2.8, H, '#ffe6c9'); iwall(house, 11.85, 5.2, 12.15, 9, H, '#ffe6c9');
+  iwall(house, 12.15, -0.15, 24, 0.15, H, '#e6f2ff');
+  box(48, 0.35, 0.12, '#ffffff', 0, 0.17, -8.95, R);
+
+  // ----- living room -----
+  for (let z = -8; z <= 8; z += 2) box(23.7, 0.01, 0.06, '#e3bf8e', 0, 0.006, z, R).castShadow = false;
+  mesh(new THREE.CylinderGeometry(2.4, 2.4, 0.04, 48), '#ffb3cf', 1, 0.02, -5.9, R).castShadow = false;
+  mesh(new THREE.CylinderGeometry(1.7, 1.7, 0.04, 48), '#ffd3e2', 1, 0.03, -5.9, R).castShadow = false;
+  box(8, 5, 0.05, '#d6efff', 8, 2.5, -8.98, R).castShadow = false;
+  for (let i = 0; i < 7; i++) ball(0.12, '#ffd23f', 4.6 + i * 1.1, 3.6 + (i % 2) * 0.6, -8.94, R).castShadow = false;
+  box(3.2, 2.2, 0.08, '#ffffff', -6, 3, -8.98, R); box(2.8, 1.8, 0.1, '#9fd8ff', -6, 3, -8.95, R);
+  box(0.1, 1.8, 0.14, '#ffffff', -6, 3, -8.92, R); box(2.8, 0.1, 0.14, '#ffffff', -6, 3, -8.92, R);
+  box(1.4, 1.1, 0.08, '#ffffff', -2.4, 3.4, -8.98, R); box(1.15, 0.85, 0.1, '#9be7c4', -2.4, 3.4, -8.95, R);
+  ball(0.18, '#ff6f9f', -2.5, 3.45, -8.9, R); ball(0.18, '#ff6f9f', -2.3, 3.45, -8.9, R);
+  // TV on a stand, facing the sofa
+  const tv = grp(1, 0, -8.4, R);
+  box(3.2, 0.8, 0.8, '#c58a4e', 0, 0.4, 0, tv);
+  box(2.9, 1.7, 0.14, '#22252e', 0, 1.75, -0.05, tv);
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.7, 1.5), new THREE.MeshBasicMaterial({ map: tvTex }));
+  scr.position.set(0, 1.75, 0.03); tv.add(scr);
+  box(0.4, 0.1, 0.3, '#22252e', 0, 0.85, -0.05, tv);
+  obst(house, 1, -8.4, 3.2, 0.8);
+  // sofa facing the TV
+  const so = grp(1, 0, -3.2, R, Math.PI);
+  box(4.2, 0.6, 1.5, '#6cc3d5', 0, 0.4, 0, so); box(4.2, 1.4, 0.45, '#56b0c4', 0, 1.0, -0.6, so);
+  box(0.45, 0.95, 1.5, '#56b0c4', -2.1, 0.75, 0, so); box(0.45, 0.95, 1.5, '#56b0c4', 2.1, 0.75, 0, so);
+  box(1.85, 0.2, 1.2, '#86d7e6', -0.97, 0.79, 0.1, so); box(1.85, 0.2, 1.2, '#86d7e6', 0.97, 0.79, 0.1, so);
+  obst(house, 1, -3.15, 4.6, 1.6);
+  // nursery corner
+  house.kit = grp(8, 0, -7.6, R);
+  box(2.2, 1.2, 1.4, '#d9a066', 0, 0.6, 0, house.kit); box(2.22, 0.06, 0.25, '#b9814a', 0, 1.21, 0, house.kit);
+  house.kitBox = obst(house, 8, -7.6, 2.2, 1.4);
+  // plant, bookshelf, toys, teddies, laundry
+  const pl = grp(11.2, 0, -3.5, R);
+  cyl(0.45, 0.35, 0.8, '#ffffff', 0, 0.4, 0, pl); ball(0.6, '#5bbf6a', 0, 1.3, 0, pl); ball(0.45, '#4aa95a', 0.3, 1.8, 0.1, pl); ball(0.42, '#6fd07c', -0.25, 1.85, -0.1, pl);
+  obst(house, 11.2, -3.5, 1, 1);
+  const bk = grp(11.4, 0, 1.5, R, -Math.PI / 2);
+  box(2.4, 2.6, 0.9, '#c58a4e', 0, 1.3, 0, bk);
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) box(0.22, 0.6, 0.6, ['#ff6f9f', '#5cb6ff', '#ffd23f', '#5fd394', '#b48cff', '#ff8a5c'][(i + r) % 6], -0.9 + i * 0.33, 0.55 + r * 0.8, 0.12, bk);
+  station(house, 'books', obst(house, 11.4, 1.5, 0.9, 2.4), 3.2);
+  const ty = grp(-10.9, 0, -1.2, R, Math.PI / 2);
+  box(1.9, 1, 1.3, '#ff6b6b', 0, 0.5, 0, ty); box(2, 0.15, 1.4, '#ffd166', 0, 1.05, 0, ty);
+  ball(0.28, '#4dabf7', -0.4, 1.4, 0, ty); ball(0.22, '#69db7c', 0.35, 1.34, 0.15, ty); box(0.4, 0.4, 0.4, '#b48cff', 0.2, 1.33, -0.3, ty);
+  station(house, 'toys', obst(house, -10.9, -1.2, 1.3, 1.9), 2.4);
+  const td = grp(10.6, 0, 6.5, R);
+  cyl(0.8, 0.62, 0.8, '#d4a373', 0, 0.4, 0, td);
+  ball(0.38, '#a0673d', 0, 1.0, 0, td); ball(0.29, '#a0673d', 0, 1.5, 0.05, td);
+  ball(0.11, '#a0673d', -0.22, 1.73, 0, td); ball(0.11, '#a0673d', 0.22, 1.73, 0, td); ball(0.11, '#ecc9a0', 0, 1.45, 0.29, td);
+  station(house, 'teddy', obst(house, 10.6, 6.5, 1.6, 1.6), 2.6);
+  const ln = grp(4.5, 0, 8.2, R);
+  cyl(0.6, 0.5, 0.7, '#f2dcae', 0, 0.35, 0, ln); ball(0.35, '#ffffff', -0.15, 0.75, 0, ln); ball(0.3, '#7cc4ff', 0.2, 0.75, 0.1, ln);
+  obst(house, 4.5, 8.2, 1.2, 1.1);
+  // front door in the front wall
+  box(2.0, 3.4, 0.2, '#ffffff', -5, 1.7, 8.95, R);
+  box(1.8, 3.2, 0.24, '#ff8a5c', -5, 1.6, 8.92, R);
+  ball(0.09, '#ffd23f', -4.4, 1.6, 8.78, R);
+  box(2.4, 0.03, 1.6, '#7bd36b', -5, 0.02, 8.1, R).castShadow = false;
+
+  // ----- kitchen (through the left door) -----
+  box(11.8, 0.01, 8.8, '#ffffff', -18, 0.007, -4.5, R).castShadow = false;
+  for (let x = 0; x < 10; x++) for (let z = 0; z < 7; z++) if ((x + z) % 2) box(1.18, 0.01, 1.26, '#ffd9cf', -23.4 + x * 1.18, 0.009, -8.4 + z * 1.26, R).castShadow = false;
+  box(0.08, 1.8, 2.6, '#ffffff', -23.98, 2.8, -4.5, R); box(0.1, 1.5, 2.3, '#9fd8ff', -23.95, 2.8, -4.5, R);
+  const fr = grp(-23.1, 0, -8.2, R);
+  box(1.5, 3, 1.3, '#f4f7fb', 0, 1.5, 0, fr); box(1.42, 0.05, 0.04, '#c9d3de', 0, 2.05, 0.66, fr);
+  box(0.09, 0.6, 0.09, '#9aa7b5', 0.55, 2.5, 0.7, fr); box(0.09, 0.8, 0.09, '#9aa7b5', 0.55, 1.4, 0.7, fr);
+  ball(0.12, '#ff6f9f', -0.3, 2.5, 0.68, fr); ball(0.1, '#ffd23f', 0, 2.7, 0.68, fr);
+  station(house, 'fridge', obst(house, -23.1, -8.2, 1.5, 1.3), 3.6);
+  const co = grp(-20.4, 0, -8.4, R);
+  box(3.6, 1.1, 1.1, '#ffffff', 0, 0.55, 0, co); box(3.7, 0.12, 1.2, '#ff9f7a', 0, 1.16, 0, co);
+  for (const x of [-1.2, 0, 1.2]) box(1, 0.75, 0.03, '#f2eee8', x, 0.55, 0.56, co);
+  cyl(0.45, 0.28, 0.25, '#7ac7ff', 1, 1.34, 0, co);
+  ball(0.17, '#ff4d5a', 0.85, 1.54, 0, co); ball(0.17, '#ff4d5a', 1.17, 1.54, 0.05, co); ball(0.16, '#7bd36b', 1, 1.62, -0.12, co);
+  station(house, 'fruit', obst(house, -20.4, -8.4, 3.6, 1.1), 2.4);
+  const stv = grp(-17.6, 0, -8.4, R);
+  box(1.5, 1.1, 1.1, '#e9edf2', 0, 0.55, 0, stv); box(1.5, 0.06, 1.1, '#3b4a5a', 0, 1.13, 0, stv);
+  for (const [x, z] of [[-0.35, -0.25], [0.35, -0.25], [-0.35, 0.25], [0.35, 0.25]]) cyl(0.18, 0.18, 0.03, '#ff7a5c', x, 1.17, z, stv);
+  cyl(0.28, 0.25, 0.3, '#9aa7b5', 0.35, 1.32, 0.25, stv);
+  box(1.4, 0.7, 0.03, '#3b4a5a', 0, 0.5, 0.56, stv);
+  obst(house, -17.6, -8.4, 1.5, 1.1);
+  const sink = grp(-15.4, 0, -8.4, R);
+  box(2.2, 1.1, 1.1, '#ffffff', 0, 0.55, 0, sink); box(2.3, 0.12, 1.2, '#ff9f7a', 0, 1.16, 0, sink);
+  box(0.9, 0.06, 0.6, '#9fd8ff', 0, 1.2, 0, sink); cyl(0.04, 0.04, 0.5, '#9aa7b5', 0, 1.45, -0.35, sink);
+  obst(house, -15.4, -8.4, 2.2, 1.1);
+  const tb = grp(-18, 0, -3.4, R);
+  box(2.8, 0.14, 1.7, '#c58a4e', 0, 1.0, 0, tb);
+  for (const [x, z] of [[-1.25, -0.7], [1.25, -0.7], [-1.25, 0.7], [1.25, 0.7]]) cyl(0.07, 0.07, 1.0, '#a06a3a', x, 0.5, z, tb);
+  for (const [x, z, r] of [[-2, 0, Math.PI / 2], [2, 0, -Math.PI / 2], [0, -1.25, 0], [0, 1.25, Math.PI]]) {
+    const ch = grp(x, 0, z, tb, r);
+    box(0.8, 0.08, 0.8, '#ffd166', 0, 0.55, 0, ch); box(0.8, 0.8, 0.08, '#ffd166', 0, 0.95, -0.38, ch);
+    for (const sx of [-0.33, 0.33]) for (const sz of [-0.33, 0.33]) cyl(0.04, 0.04, 0.55, '#a06a3a', sx, 0.27, sz, ch);
+  }
+  box(0.7, 0.03, 0.5, '#ffffff', 1.0, 1.09, 0, tb);
+  ball(0.2, '#ffffff', -0.5, 1.12, 0.2, tb).scale.y = 0.3;
+  obst(house, -18, -3.4, 4.6, 3.0);
+
+  // ----- your bedroom (through the other left door) -----
+  box(11.8, 0.01, 8.8, '#ffe0ec', -18, 0.008, 4.5, R).castShadow = false;
+  mesh(new THREE.CylinderGeometry(2, 2, 0.03, 40), '#ffffff', -17, 0.02, 5.2, R).castShadow = false;
+  for (let i = 0; i < 6; i++) ball(0.1, '#ffd23f', -22.5 + i * 1.6, 3.5 + (i % 2) * 0.5, 8.95, R).castShadow = false;
+  box(1.2, 1.5, 0.06, '#5cb6ff', -15.5, 2.6, 8.95, R); box(1.0, 1.3, 0.06, '#ff94c2', -19.5, 2.5, 8.95, R);
+  ball(0.3, '#ffd23f', -15.5, 2.7, 8.9, R).scale.z = 0.2;
+  const desk = grp(-13.6, 0, 7.9, R, Math.PI);
+  box(2, 0.12, 1, '#ffffff', 0, 1.0, 0, desk);
+  for (const sx of [-0.9, 0.9]) box(0.1, 1.0, 0.9, '#ffffff', sx, 0.5, 0, desk);
+  box(0.5, 0.05, 0.35, '#ff6f9f', -0.4, 1.09, 0, desk); cyl(0.08, 0.1, 0.3, '#ffd166', 0.6, 1.2, 0, desk);
+  obst(house, -13.6, 7.9, 2, 1);
+  const chest = grp(-23.2, 0, 7.6, R, Math.PI / 2);
+  box(1.6, 0.9, 0.9, '#b48cff', 0, 0.45, 0, chest); box(1.7, 0.12, 1, '#ffd166', 0, 0.95, 0, chest);
+  obst(house, -23.2, 7.6, 0.9, 1.6);
+}
+// beds: Lily's and Rosie's in the kids' bedroom, yours in your own room
+const BEDS = [{ x: 15, z: -7.4, c: '#ff94c2' }, { x: 18.4, z: -7.4, c: '#c9a7ff' }, { x: -21, z: 1.6, c: '#ffd166' }];
+const PLAY = [{ x: 15.6, z: 3.7, act: 'blocks' }, { x: 20.4, z: 6.4, act: 'pit' }];
+const BED_IN = { x: 13.6, z: -6 }, BED_OUT = { x: 10.2, z: -6 }, PLAY_IN = { x: 13.6, z: 4 }, PLAY_OUT = { x: 10.2, z: 4 };
+const KD_IN = { x: -13.6, z: -4.5 }, KD_OUT = { x: -10.4, z: -4.5 }, YD_IN = { x: -13.6, z: 4.5 }, YD_OUT = { x: -10.4, z: 4.5 };
+const inBedroom = p => p.x > 12.4 && p.z < -0.3, inPlayroom = p => p.x > 12.4 && p.z > 0.3;
+const inKitchen = p => p.x < -12.4 && p.z < -0.3, inMyRoom = p => p.x < -12.4 && p.z > 0.3;
+const TV_SPOTS = [{ x: 0.2, z: -5.7 }, { x: 1.9, z: -5.9 }];
+{
+  const R = house.root;
+  // kids' bedroom
+  box(11.8, 0.01, 8.8, '#cfe0ff', 18, 0.008, -4.5, R).castShadow = false;
+  mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.03, 40), '#ffffff', 17.2, 0.02, -3.4, R).castShadow = false;
+  for (let i = 0; i < 9; i++) ball(0.1, '#ffd23f', 13 + i * 1.3, 3.8 + (i % 2) * 0.5, -8.95, R).castShadow = false;
+  box(0.08, 1.8, 2.4, '#ffffff', 23.98, 2.8, -4.4, R); box(0.1, 1.5, 2.1, '#2d3a6b', 23.95, 2.8, -4.4, R);
+  ball(0.25, '#fff3b0', 23.9, 3.1, -4.0, R).castShadow = false;
+  const sh = grp(22.6, 0, -8.4, R);
+  box(2, 1.6, 0.7, '#ffffff', 0, 0.8, 0, sh); ball(0.25, '#a0673d', -0.5, 1.85, 0, sh); ball(0.22, '#ff94c2', 0.4, 1.83, 0, sh);
+  obst(house, 22.6, -8.4, 2, 0.7);
+  BEDS.forEach((b, i) => {
+    const g = grp(b.x, 0, b.z, R);
+    box(1.8, 0.45, 2.8, '#ffffff', 0, 0.3, 0, g);
+    box(1.9, 1.4, 0.15, b.c, 0, 0.7, -1.42, g);
+    box(1.6, 0.2, 2.6, '#fffaf2', 0, 0.62, 0, g);
+    box(1.1, 0.18, 0.5, '#ffffff', 0, 0.8, -1.0, g);
+    box(1.7, 0.12, 1.7, b.c, 0, 0.78, 0.45, g);
+    b.cover = box(1.62, 0.3, 1.9, b.c, 0, 0.9, 0.2, g); b.cover.visible = false;
+    b.o = obst(house, b.x, b.z, 1.9, 2.9);
+    b.label = label(i === 2 ? 'Your bed' : ' ', R); b.label.position.set(b.x, 1.75, b.z - 1.3);
+    const n = grp(b.x + 1.7, 0, b.z - 1.0, R); box(0.8, 0.8, 0.7, '#f2dcae', 0, 0.4, 0, n); cyl(0.12, 0.2, 0.5, '#ffffff', 0, 1.05, 0, n); ball(0.22, '#fff3b0', 0, 1.45, 0, n); obst(house, b.x + 1.7, b.z - 1.0, 0.8, 0.7);
+  });
+  // playroom
+  box(11.8, 0.01, 8.8, '#fff0b8', 18, 0.008, 4.5, R).castShadow = false;
+  [['#ff94c2', 15, 6.5], ['#7cc4ff', 17.5, 6.5], ['#9fe0b8', 15, 2.5], ['#ffd166', 17.5, 2.5]].forEach(([c, x, z]) => box(2.4, 0.01, 2.4, c, x, 0.012, z, R).castShadow = false);
+  [['#ff6f9f', 0, 0], ['#5cb6ff', 0.45, 0.1], ['#ffd23f', 0.2, 0.45], ['#5fd394', 0.25, 0.2]].forEach(([c, x, z], i) => box(0.4, 0.4, 0.4, c, 16.3 + x, 0.2 + (i === 3 ? 0.4 : 0), 3.0 + z, R));
+  const pit = grp(20.4, 0, 6.4, R);
+  mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.6, 32, 1, true), new THREE.MeshStandardMaterial({ color: '#5cb6ff', side: THREE.DoubleSide }), 0, 0.3, 0, pit);
+  for (let i = 0; i < 46; i++) { const a = rand(0, 6.28), r = Math.sqrt(Math.random()) * 1.3; ball(0.16, ['#ff6f9f', '#ffd23f', '#5fd394', '#5cb6ff', '#ffffff'][i % 5], Math.cos(a) * r, 0.35 + rand(0, 0.15), Math.sin(a) * r, pit); }
+  const sl = grp(21.8, 0, 2.2, R, -Math.PI / 2);
+  for (const sx of [-0.4, 0.4]) cyl(0.06, 0.06, 1.8, '#ff6b6b', sx, 0.9, -0.9, sl);
+  box(0.9, 0.1, 0.8, '#ff6b6b', 0, 1.7, -0.7, sl);
+  box(0.8, 0.08, 2.2, '#ffd166', 0, 0.95, 0.5, sl).rotation.x = 0.62;
+  obst(house, 21.8, 2.2, 3.2, 1.2);
+  const hz = grp(14.6, 0, 7.9, R, Math.PI / 2);
+  box(1.4, 0.12, 0.3, '#c58a4e', 0, 0.12, 0, hz);
+  box(1.1, 0.5, 0.45, '#ffffff', 0, 0.75, 0, hz); ball(0.3, '#ffffff', 0.6, 1.15, 0, hz); box(0.1, 0.5, 0.5, '#c58a4e', 0.4, 1.0, 0, hz);
+  obst(house, 14.6, 7.9, 0.8, 1.6);
+  const ea = grp(23.3, 0, 6.8, R, -Math.PI / 2);
+  box(1.2, 1.4, 0.06, '#ffffff', 0, 1.3, 0, ea); ball(0.2, '#ff6f9f', -0.2, 1.4, 0.05, ea).scale.z = 0.2; ball(0.18, '#5cb6ff', 0.25, 1.2, 0.05, ea).scale.z = 0.2;
+  obst(house, 23.3, 6.8, 0.5, 1.3);
+}
+// cartoons on the TV
+function drawTV(t) {
+  const x = tvCanvas.getContext('2d'), W = 256, Hh = 144;
+  x.fillStyle = '#7fd3ff'; x.fillRect(0, 0, W, Hh);
+  x.fillStyle = '#7bd36b'; x.fillRect(0, 104, W, 40);
+  x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(220, 30, 16, 0, 7); x.fill();
+  for (let i = 0; i < 3; i++) { const cx = ((t * 18 + i * 100) % 300) - 30; x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, 28 + i * 8, 12, 0, 7); x.arc(cx + 14, 24 + i * 8, 14, 0, 7); x.arc(cx + 28, 28 + i * 8, 11, 0, 7); x.fill(); }
+  const bx = 128 + Math.sin(t * 1.3) * 80, by = 104 - Math.abs(Math.sin(t * 3)) * 50;
+  x.fillStyle = '#ff6f9f'; x.beginPath(); x.ellipse(bx, by - 18, 20, 18, 0, 0, 7); x.fill();
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(bx - 7, by - 22, 5, 0, 7); x.arc(bx + 7, by - 22, 5, 0, 7); x.fill();
+  x.fillStyle = '#2b2140'; x.beginPath(); x.arc(bx - 7, by - 21, 2.5, 0, 7); x.arc(bx + 7, by - 21, 2.5, 0, 7); x.fill();
+  x.strokeStyle = '#2b2140'; x.lineWidth = 2; x.beginPath(); x.arc(bx, by - 14, 6, 0.2, Math.PI - 0.2); x.stroke();
+  for (let i = 0; i < 5; i++) { x.fillStyle = ['#ff6fa5', '#ffd23f', '#b48cff', '#ff8a5c', '#ffffff'][i]; x.beginPath(); x.arc(20 + i * 52, 116 + Math.sin(t * 2 + i) * 2, 5, 0, 7); x.fill(); }
+  tvTex.needsUpdate = true;
+}
+const HUB = { x: 0, z: 1.5 }, DOOR_IN = { x: -5, z: 7.6 }, DOOR_OUT = { x: -5, z: 10.4 };
+const SPOTS = { stove: { x: -17.6, z: -7.1, ry: Math.PI, kitchen: true }, laundry: { x: 4.5, z: 7.0, ry: 0 }, plant: { x: 9.9, z: -3.5, ry: Math.PI / 2 }, crib: { x: 6.2, z: -6.4, ry: Math.PI * 0.8 } };
+
+// ===== the hospital =====
+const hosp = makePlace(16, 12, '#e8f7f2', '#d5f0fb', 4.5);
+{
+  const R = hosp.root;
+  box(16, 0.25, 0.1, '#ffffff', 0, 0.13, -5.95, R);
+  box(2.6, 1.8, 0.08, '#ffffff', 3, 2.4, -5.98, R); box(2.3, 1.5, 0.1, '#9fd8ff', 3, 2.4, -5.95, R);
+  box(0.08, 1.5, 0.12, '#ffffff', 3, 2.4, -5.92, R); box(2.3, 0.08, 0.12, '#ffffff', 3, 2.4, -5.92, R);
+  box(1.3, 1.3, 0.08, '#ffffff', -1.2, 2.6, -5.98, R);
+  box(0.9, 0.3, 0.1, '#ff5a6e', -1.2, 2.6, -5.94, R); box(0.3, 0.9, 0.1, '#ff5a6e', -1.2, 2.6, -5.94, R);
+  const bed = grp(-4.5, 0, -3.6, R);
+  for (const sx of [-0.9, 0.9]) for (const sz of [-1.6, 1.6]) cyl(0.06, 0.06, 0.7, '#b8c4cf', sx, 0.35, sz, bed);
+  box(2, 0.25, 3.6, '#ffffff', 0, 0.75, 0, bed);
+  box(2.1, 1.2, 0.12, '#9fd0e8', 0, 1.2, -1.8, bed);
+  box(1.4, 0.3, 0.7, '#ffffff', 0, 1.02, -1.3, bed);
+  box(2.05, 0.3, 2.1, '#7cc8ff', 0, 1.02, 0.6, bed);
+  hosp.bedBox = obst(hosp, -4.5, -3.6, 2.2, 3.8);
+  const mon = grp(-6.8, 0, -5, R);
+  cyl(0.06, 0.06, 2.2, '#b8c4cf', 0, 1.1, 0, mon); cyl(0.4, 0.4, 0.08, '#b8c4cf', 0, 0.04, 0, mon);
+  box(1.1, 0.8, 0.25, '#3b4a5a', 0, 2.2, 0.1, mon); box(0.85, 0.05, 0.05, '#5bff9a', 0, 2.2, 0.25, mon); ball(0.1, '#ff6f9f', 0.3, 2.42, 0.25, mon);
+  obst(hosp, -6.8, -5, 0.8, 0.8);
+  const bs = grp(-2, 0, -4.8, R);
+  cyl(0.05, 0.05, 0.8, '#b8c4cf', 0, 0.4, 0, bs); box(1.1, 0.1, 0.8, '#b8c4cf', 0, 0.05, 0, bs);
+  box(1.3, 0.55, 0.85, new THREE.MeshStandardMaterial({ color: '#dff6ff', transparent: true, opacity: 0.55 }), 0, 1.08, 0, bs);
+  box(1.2, 0.08, 0.75, '#ffffff', 0, 0.84, 0, bs);
+  obst(hosp, -2, -4.8, 1.3, 0.9);
+  hosp.side = grp(-2.9, 0, -1.6, R);
+  box(0.8, 0.9, 0.8, '#ffffff', 0, 0.45, 0, hosp.side);
+  obst(hosp, -2.9, -1.6, 0.8, 0.8);
+  const ft = grp(6.6, 0, -4.8, R);
+  box(1.8, 0.9, 0.9, '#f6c9d8', 0, 0.45, 0, ft);
+  cyl(0.2, 0.15, 0.5, '#9fd8ff', 0, 1.15, 0, ft);
+  for (const [c, x, z] of [['#ff6fa5', -0.1, 0], ['#ffd23f', 0.12, 0.05], ['#b48cff', 0, -0.1], ['#ff8a5c', 0.05, 0.12]]) { cyl(0.02, 0.02, 0.5, '#5bb85b', x, 1.5, z, ft); ball(0.13, c, x, 1.78, z, ft); }
+  station(hosp, 'flowers', obst(hosp, 6.6, -4.8, 1.8, 0.9), 2.6);
+  const cart = grp(6.6, 0, 2.5, R);
+  box(1.4, 0.08, 0.9, '#cfd8e0', 0, 0.95, 0, cart); box(1.4, 0.08, 0.9, '#cfd8e0', 0, 0.35, 0, cart);
+  for (const sx of [-0.65, 0.65]) for (const sz of [-0.4, 0.4]) cyl(0.03, 0.03, 1.0, '#9aa7b5', sx, 0.5, sz, cart);
+  for (const x of [-0.4, 0, 0.4]) { cyl(0.09, 0.09, 0.3, '#ffffff', x, 1.14, 0, cart); cyl(0.05, 0.07, 0.1, '#ffd166', x, 1.34, 0, cart); }
+  station(hosp, 'cart', obst(hosp, 6.6, 2.5, 1.4, 0.9), 2.3);
+  for (const x of [4.6, 3.2]) { const ch = grp(x, 0, 5.2, R, Math.PI); box(1.1, 0.5, 1, '#ffb3cf', 0, 0.5, 0, ch); box(1.1, 0.9, 0.2, '#ff94b8', 0, 1.0, -0.45, ch); obst(hosp, x, 5.2, 1.1, 1); }
+  cyl(0.35, 0.28, 0.6, '#ffffff', -7.2, 0.3, 5.2, R); ball(0.5, '#5bbf6a', -7.2, 1.0, 5.2, R); obst(hosp, -7.2, 5.2, 0.8, 0.8);
+}
+
+// ---------- characters ----------
+function walker(look, place) {
+  const P = person(look, place.root);
+  return { P, g: P.g, path: [], speed: 2.4, onArrive: null, ghost: false };
+}
+// house family
+const mom = walker(LOOK.mom = { ...LOOK.mom, belly: true }, house); mom.speed = 2.6; mom.ghost = true;
+const dad = walker(LOOK.dad, house);
+const momBubble = sprite('🍎', 0.9, true, house.root); momBubble.visible = false;
+dad.g.position.set(-15.9, -0.12, -3.4); dad.g.rotation.y = -Math.PI / 2; setSit(dad.P, true);
+dad.P.A.forEach(a => (a.rotation.x = -1.1));
+const paper = box(0.9, 0.6, 0.03, '#f4f1ea', -16.55, 1.35, -3.4, house.root); paper.rotation.y = Math.PI / 2;
+const kids = [];
+function makeKid(lookKey, age, name, x, z) {
+  const w = walker(LOOK[lookKey], house);
+  w.g.position.set(x, 0, z);
+  const k = Object.assign(w, { i: kids.length, name, age, mode: 'wander', held: null, ti: 0, busyUntil: 0, lastSleep: -99, lastPlay: -99, need: null, needT: 0, nextNeed: 1e9, target: null, pause: rand(0.5, 2), happyT: 0, hintT: 0, giggleT: 0, stuck: 0, color: LOOK[lookKey].shirt });
+  k.heldS = sprite('🍎', 0.42, false, house.root); k.heldS.visible = false;
+  const bd = BEDS[k.i]; house.root.remove(bd.label); bd.label = label(name, house.root); bd.label.position.set(bd.x, 1.75, bd.z - 1.3);
+  k.speed = age === 5 ? 1.9 : 1.5;
+  k.label = label(name, house.root);
+  k.bubble = sprite('🍎', 0.8, true, house.root); k.bubble.visible = false;
+  kids.push(k);
+  return k;
+}
+let baby = null; // {name, girl, bundle, bubble, need...}
+function resetKid(k) {
+  BEDS[k.i].cover.visible = false;
+  k.mode = 'wander'; k.need = null; k.bubble.visible = false; k.path = []; k.onArrive = null; k.nextNeed = 1e9; k.watching = false; k.goTV = false;
+  setSit(k.P, false); k.g.rotation.set(0, 0, 0); k.g.position.y = 0; k.P.rig.position.y = 0; k.P.mouth.rotation.z = Math.PI;
+}
+
+// hospital people
+const momH = person({ ...LOOK.mom, belly: true }, hosp.root);
+momH.g.position.set(-4.5, 0.32 - 0.15 * 0.72, -4.4); setSit(momH, true);
+const dadH = person(LOOK.dad, hosp.root); dadH.g.position.set(-2.7, 0, -2.7); dadH.g.rotation.y = -2.2;
+const nurse = person(LOOK.nurse, hosp.root); nurse.g.position.set(1.4, 0, -3.6); nurse.g.rotation.y = -0.3;
+const hKids = [person(LOOK.k5, hosp.root), person(LOOK.k3, hosp.root)];
+hKids[0].g.position.set(-1.2, 0, -0.2); hKids[0].g.rotation.y = -2.5;
+hKids[1].g.position.set(0.1, 0, 0.3); hKids[1].g.rotation.y = -2.7;
+const hLabels = [];
+const momHBubble = sprite('💐', 0.9, true, hosp.root); momHBubble.position.set(-4.5, 3.2, -4.4); momHBubble.visible = false;
+let hBundle = null;
+
+// the player: the babysitter
+const player = { P: person(LOOK.you, house.root), yaw: Math.PI, carry: null, target: null, speed: 5, stuckT: 0, trail: [] };
+player.g = player.P.g;
+const carrySprite = sprite('🍎', 0.75, false, house.root); carrySprite.visible = false;
+let place = house;
+function enterPlace(pl, x, z, yaw) {
+  for (const p of [house, hosp]) p.root.visible = p === pl;
+  place = pl;
+  pl.root.add(player.g); pl.root.add(carrySprite); pl.root.add(arrow); pl.root.add(ring);
+  player.g.position.set(x, 0, z); player.yaw = yaw; camYaw = yaw; player.target = null; player.trail = [{ x, z }];
+}
+
+// guide arrow and click ring
+const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.7, 16), new THREE.MeshStandardMaterial({ color: '#ffd23f', emissive: '#7a5200' }));
+arrow.rotation.x = Math.PI; arrow.visible = false; house.root.add(arrow);
+const ring = new THREE.Mesh(new THREE.RingGeometry(0.3, 0.45, 28), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0 }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; house.root.add(ring);
+let ringT = 0;
+
+// ---------- UI ----------
+function say(text, who = '👩 Mom') { $('who').textContent = who; $('words').textContent = text; $('say').hidden = false; }
+let bigTimer = 0;
+function big(text) { const b = $('big'); b.textContent = text; b.classList.add('on'); clearTimeout(bigTimer); bigTimer = setTimeout(() => b.classList.remove('on'), 2800); }
+function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = '0.95'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = ''; f.style.opacity = '0'; })); }
+let hearts = 0, careHearts = 0;
+const CARE1_GOAL = 6;
+function drawHearts() { $('hearts').textContent = '💗 ' + hearts; }
+function goal(t) { $('goal').textContent = t; }
+function drawBottom() {
+  const bar = $('bottom'); bar.textContent = '';
+  if (player.carry) { const c = document.createElement('div'); c.className = 'chip carry'; c.textContent = 'You have ' + ITEMS[player.carry]; bar.appendChild(c); }
+  if (stage === 'care1' || stage === 'care2' || stage === 'momBack' || stage === 'night' || stage === 'bedtime') {
+    const list = baby && stage === 'care2' ? [...kids, baby] : kids;
+    for (const k of list) {
+      const c = document.createElement('div');
+      const m = k.mode || 'wander';
+      c.className = 'chip' + (k.need && m === 'wander' ? ' need' : '');
+      c.style.setProperty('--c', k.color);
+      c.textContent = k.name + ' ' + (m === 'follow' ? '🤝' : m === 'sleep' ? '💤' : m === 'play' ? '🎉' : k.need ? ITEMS[k.need] : k.held ? ITEMS[k.held] : '😊');
+      bar.appendChild(c);
+    }
+  }
+}
+function setCarry(it) { player.carry = it; carrySprite.visible = !!it; if (it) setSprite(carrySprite, ITEMS[it]); drawBottom(); }
+
+// effects
+const fx = [];
+function burst(parent, x, y, z, e, n, o = {}) {
+  for (let i = 0; i < n; i++) {
+    const s = sprite(e, o.size || 0.5, false, parent);
+    s.position.set(x + rand(-0.5, 0.5), y + rand(-0.2, 0.2), z + rand(-0.4, 0.4));
+    fx.push({ s, vy: o.vy ?? rand(1.1, 2), vx: rand(-0.3, 0.3), life: o.life || 1.3, max: o.life || 1.3 });
+  }
+}
+
+// ---------- the story ----------
+let stage = 'start', momToken = 0, momStay = false, babyHelps = 0;
+function itemAt(id) {
+  const care = stage === 'care1' || stage === 'care2' || stage === 'momBack' || stage === 'night' || stage === 'bedtime';
+  if (id === 'fruit') return stage === 'ready2' || care ? 'apple' : null;
+  if (id === 'toys') return care ? 'ball' : null;
+  if (id === 'teddy') return care ? 'teddy' : null;
+  if (id === 'books') return care ? 'book' : null;
+  if (id === 'fridge') return stage === 'care2' ? 'bottle' : null;
+  if (id === 'flowers') return stage === 'h1' ? 'flowers' : null;
+  if (id === 'cart') return stage === 'h3' ? 'bottle' : null;
+  return null;
+}
+function refreshIcons() {
+  for (const pl of [house, hosp]) for (const id in pl.st) {
+    const s = pl.st[id], it = itemAt(id);
+    s.icon.visible = !!it;
+    if (it) setSprite(s.icon, ITEMS[it]);
+  }
+}
+function setStage(s) { stage = s; refreshIcons(); drawBottom(); }
+
+// Mom moves along a path of points
+function momGo(points, done) {
+  if (mom.P.sitting) { setSit(mom.P, false); mom.g.position.y = 0; mom.g.position.x = -1.9; }
+  mom.path = points.map(p => ({ ...p })); mom.onArrive = done;
+}
+function momSitSofa() { mom.g.position.set(1, 0.15 - 0.15 * 0.72, -3.35); mom.g.rotation.y = Math.PI; setSit(mom.P, true); momInKitchen = false; }
+let momInKitchen = false;
+function momRoute(dest, kitchen) {
+  const pts = momInKitchen ? [KD_IN, KD_OUT, HUB] : [HUB];
+  if (kitchen) pts.push(KD_OUT, KD_IN);
+  pts.push(dest); momInKitchen = !!kitchen;
+  return pts;
+}
+function momBubbleShow(e) { momBubble.visible = !!e; if (e) setSprite(momBubble, e, true); }
+function momLeave(label, away, back) {
+  const tok = momToken;
+  momBubbleShow(null);
+  momGo(momRoute(DOOR_IN, false).concat([DOOR_OUT]), () => {
+    if (tok !== momToken) return;
+    mom.g.visible = false; sfx('door');
+    if (stage === 'care2') goal((dadAway ? 'Mom and Dad are ' : 'Mom is ') + label);
+    if (away) after(away, () => { if (tok === momToken) momReturn(back); });
+  });
+}
+function momReturn(back) {
+  const tok = momToken;
+  mom.g.visible = true; mom.g.position.set(DOOR_OUT.x, 0, DOOR_OUT.z); sfx('door');
+  momGo([DOOR_IN, HUB], () => { if (tok === momToken && back) back(); });
+}
+const ACTS = [
+  { label: 'at the store 🛍️', leave: 24, hi: 'I\'m going to the store! Can you watch the kids? 🛍️', back: 'I\'m home! I got diapers and snacks! 💗' },
+  { label: 'in the garden 🌷', leave: 18, hi: 'I\'m going to water the garden! 🌷', back: 'The flowers look so pretty! 🌷' },
+  { label: 'at the post office 📮', leave: 16, hi: 'I need to mail a letter to Grandma! 📮', back: 'Grandma says hi! 💌' },
+  { label: 'cooking 🍳', spot: 'stove', bub: '🍳', time: 11, hi: 'I\'m making pancakes! 🥞' },
+  { label: 'doing laundry 👕', spot: 'laundry', bub: '👕', time: 9, hi: 'Time to fold the laundry! 👕' },
+  { label: 'watering the plant 💧', spot: 'plant', bub: '💧', time: 7, hi: 'This plant is thirsty! 💧' },
+];
+let lastAct = null;
+function momNext() {
+  if (stage !== 'care2') return;
+  const tok = ++momToken;
+  const a = pick(ACTS.filter(x => x !== lastAct && (Math.random() < 0.7 ? x.leave : true)));
+  lastAct = a;
+  say(a.hi);
+  if (a.leave) {
+    if (Math.random() < 0.5 && dad.g.visible && dad.P.sitting) {
+      say(a.hi + ' Dad is coming too! You\'re in charge! 💪');
+      after(0.8, () => tok === momToken && dadLeave(tok));
+    }
+    momLeave(a.label, a.leave, () => {
+      if (tok !== momToken) return;
+      say(dadAway ? a.back + ' Dad is home too!' : a.back); goal('Mom is home 🏠');
+      if (dadAway) after(0.8, () => dadReturn());
+      after(3, () => tok === momToken && momNext());
+    });
+  }
+  else {
+    const sp = SPOTS[a.spot];
+    goal('Mom is ' + a.label);
+    momGo(momRoute(sp, sp.kitchen), () => {
+      if (tok !== momToken) return;
+      mom.g.rotation.y = sp.ry; momBubbleShow(a.bub);
+      after(a.time, () => { if (tok !== momToken) return; momBubbleShow(null); momNext(); });
+    });
+  }
+}
+
+function startGame() {
+  clearSave();
+  const n5 = $('n5').value.trim() || 'Lily', n3 = $('n3').value.trim() || 'Rosie';
+  makeKid('k5', 5, n5, -2, 3); makeKid('k3', 3, n3, 4, 2.5);
+  startStory();
+}
+function startStory() {
+  $('start').hidden = true;
+  enterPlace(house, 2, 5.5, Math.PI);
+  momSitSofa();
+  setStage('ready1');
+  momBubbleShow('📦');
+  say('Baby number 3 is coming soon! 👶 Can you help me get ready? First, build the crib! Walk into the big box.');
+  goal('Get ready for the baby!');
+  sfx('yay');
+  saveGame('ready');
+}
+function buildCrib(instant) {
+  if (house.crib) return;
+  const R = house.root;
+  R.remove(house.kit); house.obs.splice(house.obs.indexOf(house.kitBox), 1);
+  const c = grp(8, 0, -7.8, R);
+  box(1.9, 0.15, 1.2, '#ffffff', 0, 0.5, 0, c); box(1.75, 0.18, 1.05, '#fff7e6', 0, 0.66, 0, c);
+  house.cribBlanket = box(1.3, 0.06, 0.95, '#ffd3e2', 0.15, 0.77, 0, c);
+  for (const sx of [-0.92, 0.92]) for (const sz of [-0.57, 0.57]) cyl(0.055, 0.055, 1.4, '#ffffff', sx, 0.7, sz, c);
+  for (const sz of [-0.57, 0.57]) { box(1.9, 0.08, 0.08, '#ffffff', 0, 1.36, sz, c); for (let i = -0.7; i <= 0.71; i += 0.233) cyl(0.025, 0.025, 0.62, '#ffffff', i, 1.05, sz, c); }
+  for (const sx of [-0.92, 0.92]) box(0.08, 0.08, 1.2, '#ffffff', sx, 1.36, 0, c);
+  house.cribBox = obst(house, 8, -7.8, 1.9, 1.2);
+  house.crib = c;
+  if (instant) return;
+  c.scale.setScalar(0.01);
+  tween(0.6, k => c.scale.setScalar(Math.max(0.01, easeBack(k))));
+  burst(R, 8, 1.4, -7.8, '✨', 8); sfx('build');
+}
+function giveMomApple() {
+  setCarry(null); momBubbleShow(null);
+  burst(house.root, mom.g.position.x, 2.4, mom.g.position.z, '💗', 6); sfx('yay');
+  say(`Yum, thank you! Now I need to go to the store to buy baby clothes. 🛍️ Can you take care of ${kids[0].name} and ${kids[1].name} while I'm gone?`);
+  setStage('care1');
+  careHearts = 0;
+  saveGame('care1');
+  kids.forEach((k, i) => (k.nextNeed = T + 4 + i * 3));
+  goal(`Take care of the kids: 0/${CARE1_GOAL} 💗`);
+  after(2.5, () => { momToken++; momLeave('at the store 🛍️', 0); goal(`Mom is at the store 🛍️\nTake care of the kids: ${careHearts}/${CARE1_GOAL} 💗`); });
+}
+function care1Done() {
+  setStage('momBack');
+  kids.forEach(resetKid);
+  drawBottom();
+  momToken++;
+  momReturn(() => {
+    say('I\'m back! Thank you for taking such good care of them! 💗');
+    burst(house.root, mom.g.position.x, 2.4, mom.g.position.z, '💗', 6);
+    after(3.2, () => {
+      say('Oh! Oh! The baby is coming! 👶 We need to go to the hospital!');
+      big('The baby is coming!'); sfx('magic');
+      after(3, () => {
+        say('I\'ll get the car! Everybody in! 🚗', '👨 Dad');
+        after(2.6, () => trip('Driving to the hospital…', enterHospital));
+      });
+    });
+  });
+}
+function trip(text, then, o = {}) {
+  $('tripText').textContent = text;
+  $('trip').style.background = o.bg || '';
+  $('road').style.display = o.emoji ? 'none' : '';
+  $('tripEmoji').textContent = o.emoji || ''; $('tripEmoji').hidden = !o.emoji;
+  const car = $('car'); car.style.animation = 'none'; void car.offsetWidth; car.style.animation = '';
+  $('trip').hidden = false; $('say').hidden = true;
+  setTimeout(() => { $('trip').hidden = true; then(); }, 2900);
+}
+function enterHospital() {
+  enterPlace(hosp, 1.8, 4.3, Math.PI);
+  saveGame('hosp');
+  if (!hLabels.length) kids.forEach((k, i) => { const l = label(k.name, hosp.root); const g = hKids[i].g; l.position.set(g.position.x, hKids[i].top + 0.3, g.position.z); hLabels.push(l); });
+  setStage('h1');
+  goal('At the hospital 🏥');
+  momHBubble.visible = true; setSprite(momHBubble, '💐', true);
+  say('Hi! Mom will have the baby very soon. Can you bring her some flowers to make her happy? 💐', '👩‍⚕️ Nurse');
+}
+function birth() {
+  setStage('birth');
+  momHBubble.visible = false;
+  say('Here comes the baby! 💗', '✨'); sfx('magic');
+  for (let i = 0; i < 5; i++) after(i * 0.25, () => burst(hosp.root, -4.5, 2.4, -4.2, pick(['💗', '✨', '💖']), 5));
+  after(1.2, () => {
+    flash();
+    tween(0.8, k => momH.belly.scale.setScalar(Math.max(0.01, 1 - k)), () => momH.rig.remove(momH.belly));
+    hBundle = makeBundle('#fff7e6', hosp.root);
+    hBundle.position.set(-4.5, 1.28, -3.95); hBundle.scale.setScalar(0.01);
+    momH.A.forEach(a => (a.rotation.x = -1.0));
+    tween(0.6, k => hBundle.scale.setScalar(Math.max(0.01, easeBack(k) * 0.85)));
+  });
+  after(2.4, () => big('Baby Jack is here! 👶'));
+  after(5, () => {
+    baby = { name: 'Jack', girl: false, color: '#a8d8ff', need: null, needT: 0, nextNeed: 1e9, hintT: 0, giggleT: 0 };
+    hBundle.children[0].material = mat(baby.color);
+    setStage('h3');
+    say('Say hi to your baby brother, Jack! 💙 He is hungry. Can you get a bottle from the cart? 🍼', '👩‍⚕️ Nurse');
+    momHBubble.visible = true; setSprite(momHBubble, '🍼', true);
+  });
+}
+function feedNewBaby() {
+  setCarry(null); momHBubble.visible = false;
+  burst(hosp.root, -4.5, 2.2, -4, '💗', 8); sfx('yay');
+  setStage('goHome');
+  say(`${baby.name} loves you already! You're the best babysitter! 💗`);
+  after(3.2, () => {
+    say(`${baby.name} is healthy! But Mom and ${baby.name} need to stay at the hospital tonight. 🌙`, '👩‍⚕️ Nurse');
+    after(3.6, () => {
+      say(`Can you take care of ${kids[0].name} and ${kids[1].name} at home tonight, and help Dad put them to bed? I love you! 💗`);
+      after(4, () => trip('Driving home with Dad…', enterNight, { bg: '#2d3a6b' }));
+    });
+  });
+}
+let nightHearts = 0;
+const NIGHT_GOAL = 4;
+const lamps = [[0, 3.6, -1, 0.7, 20], [18.4, 2.6, -4, 0.6, 10], [18, 2.6, 4.5, 0.4, 10]].map(([x, y, z, i, d]) => { const l = new THREE.PointLight(0xffc27a, i, d); l.position.set(x, y, z); l.visible = false; house.root.add(l); return l; });
+function setNight(on) {
+  scene.background.set(on ? '#1d2550' : '#bfe6ff');
+  hemi.intensity = on ? 0.32 : 0.78; hemi.color.set(on ? '#9fb0ff' : '#ffffff');
+  sun.intensity = on ? 0.12 : 0.62; sun.color.set(on ? '#8fa0ff' : '#fff4e6');
+  mat('#9fd8ff').color.set(on ? '#1d2a5a' : '#9fd8ff');
+  lamps.forEach(l => (l.visible = on));
+}
+const dadBubble = sprite('🍝', 0.9, true, house.root); dadBubble.visible = false;
+let dadAway = false;
+function dadLeave(tok) {
+  dadAway = true;
+  setSit(dad.P, false); dad.P.A.forEach(a => (a.rotation.x = 0)); paper.visible = false;
+  dad.g.position.y = 0; dad.g.position.z = -2.0;
+  dad.path = [KD_IN, KD_OUT, HUB, DOOR_IN, DOOR_OUT].map(p => ({ ...p }));
+  dad.onArrive = () => { if (tok === momToken) { dad.g.visible = false; sfx('door'); } };
+}
+function dadReturn() {
+  dad.g.visible = true; dad.g.position.set(DOOR_OUT.x, 0, DOOR_OUT.z);
+  dad.path = [DOOR_IN, HUB, KD_OUT, KD_IN, { x: -15.9, z: -2.0 }].map(p => ({ ...p }));
+  dad.onArrive = () => { dadAway = false; dadAtTable(); };
+}
+function dadAtTable() {
+  dad.g.visible = true; dad.path = []; dad.onArrive = null;
+  dad.g.position.set(-15.9, -0.12, -3.4); dad.g.rotation.set(0, -Math.PI / 2, 0); setSit(dad.P, true);
+  dad.P.A.forEach(a => (a.rotation.x = -1.1)); paper.visible = true; dadBubble.visible = false;
+}
+function dadCooking() {
+  setSit(dad.P, false); dad.P.A.forEach(a => (a.rotation.x = -0.6));
+  dad.g.position.set(SPOTS.stove.x, 0, SPOTS.stove.z); dad.g.rotation.set(0, Math.PI, 0);
+  paper.visible = false; dadBubble.visible = true; dadBubble.position.set(SPOTS.stove.x, 3.0, SPOTS.stove.z);
+}
+function enterNight() {
+  enterPlace(house, 2, 5.5, Math.PI);
+  setNight(true);
+  mom.g.visible = false; momBubbleShow(null);
+  if (mom.P.belly) { mom.P.rig.remove(mom.P.belly); mom.P.belly = null; }
+  dadCooking();
+  kids.forEach(resetKid);
+  kids[0].g.position.set(-2, 0, 3); kids[1].g.position.set(4, 0, 2.5);
+  setStage('night');
+  nightHearts = 0;
+  saveGame('night');
+  kids.forEach((k, i) => (k.nextNeed = T + 3 + i * 3));
+  say(`I'll make dinner. 🍝 Can you take care of ${kids[0].name} and ${kids[1].name} and get them ready for bed? 🌙`, '👨 Dad');
+  goal(`Night time 🌙\nHelp ${kids[0].name} and ${kids[1].name}: 0/${NIGHT_GOAL} 💗`);
+}
+function checkAllAsleep() {
+  if (stage !== 'night' || !kids.every(k => k.mode === 'sleep')) return;
+  setStage('bedtime');
+  dadBubble.visible = false;
+  say('They\'re both asleep! Great job! 🌙 Now it\'s your bedtime too. Walk to your bed!', '👨 Dad');
+  goal('Your bedtime! 🛏️');
+}
+function playerSleep() {
+  setStage('sleeping'); setCarry(null);
+  const b = BEDS[2], P = player.P;
+  P.L.forEach(l => (l.rotation.x = 0)); P.A.forEach(a => (a.rotation.x = 0)); P.rig.position.y = 0;
+  player.g.rotation.set(-Math.PI / 2, 0, 0);
+  player.g.position.set(b.x, 0.72 + 0.3 * P.s, b.z - 1.35 + P.top);
+  b.cover.visible = true;
+  burst(house.root, b.x, 2, b.z - 0.8, '💤', 3, { vy: 0.5, life: 2 });
+  say('Good night! 💤', '⭐');
+  after(3, () => trip('The next morning…', morning, { emoji: '☀️', bg: '#ffb84d' }));
+}
+function morning() {
+  setNight(false);
+  BEDS[2].cover.visible = false;
+  player.g.rotation.set(0, Math.PI, 0);
+  dadAtTable();
+  enterHome2();
+}
+function enterHome2() {
+  enterPlace(house, 2, 5.5, Math.PI);
+  if (mom.P.belly) { mom.P.rig.remove(mom.P.belly); mom.P.belly = null; }
+  if (!house.crib) buildCrib(true);
+  house.cribBlanket.material = mat(baby.color);
+  baby.bundle = makeBundle(baby.color, house.root);
+  baby.bundle.position.set(8.15, 0.95, -7.8); baby.bundle.rotation.y = -Math.PI / 2; baby.bundle.scale.setScalar(0.85);
+  baby.bubble = sprite('🍼', 0.8, true, house.root); baby.bubble.position.set(8, 2.2, -7.8); baby.bubble.visible = false;
+  baby.label = label(baby.name, house.root); baby.label.position.set(8, 1.75, -7.8);
+  baby.pos = { x: 8, z: -7.8 };
+  baby.heldS = sprite('🍼', 0.42, false, house.root); baby.heldS.visible = false;
+  mom.g.visible = true; setSit(mom.P, false); mom.g.position.set(SPOTS.crib.x, 0, SPOTS.crib.z); mom.g.rotation.y = SPOTS.crib.ry;
+  kids.forEach(resetKid);
+  kids[0].g.position.set(-2, 0, 3); kids[1].g.position.set(4, 0, 2.5);
+  setStage('care2');
+  saveGame('care2');
+  kids.forEach((k, i) => (k.nextNeed = T + 5 + i * 4));
+  baby.nextNeed = T + 3;
+  momStay = true; babyHelps = 0;
+  say(`Good morning! ${baby.name} and I are home! 🏠 Thank you for taking care of everyone. Let's take care of ${baby.name} together. I'll stay right here with you! 💗`);
+  goal(`Mom is home with ${baby.name} 🏠`);
+  drawBottom();
+}
+
+// needs
+const KID_NEEDS = ['apple', 'teddy', 'ball', 'book', 'hug', 'play', 'play'], BABY_NEEDS = ['bottle', 'hug', 'teddy'];
+function careList() { return stage === 'care2' && baby ? [...kids, baby] : stage === 'care1' || stage === 'night' ? kids : []; }
+function giveNeed(k) {
+  if (stage === 'night') {
+    k.need = nightHearts >= NIGHT_GOAL ? 'sleep' : pick(['apple', 'book', 'hug', 'teddy'].filter(n => n !== k.last && n !== k.held));
+    k.last = k.need; k.needT = 0;
+    setSprite(k.bubble, ITEMS[k.need], true); k.bubble.visible = true;
+    drawBottom(); return;
+  }
+  const opts = (k === baby ? BABY_NEEDS : KID_NEEDS).filter(n => n !== k.last && n !== k.held && !(n === 'sleep' && T - k.lastSleep < 45) && !(n === 'play' && T - k.lastPlay < 35));
+  k.need = pick(opts); k.last = k.need; k.needT = 0;
+  setSprite(k.bubble, ITEMS[k.need], true); k.bubble.visible = true;
+  drawBottom();
+}
+function fulfill(k) {
+  const was = k.need;
+  if (HOLDABLE.includes(was)) { setCarry(null); k.held = was; setSprite(k.heldS, ITEMS[was]); k.heldS.visible = true; }
+  if (was === 'sleep') k.lastSleep = T;
+  if (was === 'play') k.lastPlay = T;
+  k.need = null; k.bubble.visible = false;
+  if (k.P) k.P.mouth.rotation.z = Math.PI;
+  k.happyT = 0.8; k.nextNeed = T + rand(6, 11);
+  hearts++; drawHearts();
+  const pos = k === baby ? { x: 8, y: 1.5, z: -7.8 } : { x: k.g.position.x, y: k.P.top + 0.3, z: k.g.position.z };
+  burst(house.root, pos.x, pos.y, pos.z, '💗', 6); sfx('yay');
+  if (was === 'sleep') say(`Night night, ${k.name}! 💤`, '⭐');
+  else if (was === 'play') say(`Yay, the playroom! Play with ${k.name}! 🎉`, '⭐');
+  else say(pick([`${k.name} is so happy! 💗`, `Great job! ${k.name} loves you!`, `${k.name} says thank you!`, was === 'hug' ? 'What a big hug! 🤗' : `${k.name} keeps the ${ITEMS[was]}! Yay!`]), '⭐');
+  if (stage === 'night' && was !== 'sleep') {
+    nightHearts++;
+    goal(`Night time 🌙\nHelp ${kids[0].name} and ${kids[1].name}: ${Math.min(nightHearts, NIGHT_GOAL)}/${NIGHT_GOAL} 💗`);
+    if (nightHearts === NIGHT_GOAL) after(2, () => {
+      say(`It's getting late! ${kids[0].name} and ${kids[1].name} are sleepy. Put them to bed! 😴`, '👨 Dad');
+      goal('Bedtime! 😴\nPut them to bed');
+      kids.forEach(x => { if (x.mode === 'wander' && x.need !== 'sleep') { x.need = null; x.bubble.visible = false; x.nextNeed = T + 0.5; } });
+    });
+  }
+  if (stage === 'care1') {
+    careHearts++;
+    goal(`Mom is at the store 🛍️\nTake care of the kids: ${careHearts}/${CARE1_GOAL} 💗`);
+    if (careHearts >= CARE1_GOAL) after(1.5, care1Done);
+  }
+  if (stage === 'night') k.nextNeed = T + rand(3, 6);
+  if (stage === 'care2' && k === baby && momStay && ++babyHelps >= 3) {
+    momStay = false;
+    after(2.5, () => { say(`You're so good with ${baby.name}! Now I can go do some things. Can you take care of everyone? 💗`); after(4, momNext); });
+  }
+  if (hearts > 0 && hearts % 10 === 0) { big('Super babysitter! 🌟'); sfx('magic'); }
+  drawBottom();
+  saveGame();
+}
+
+// ---------- input ----------
+const keys = {};
+const KEYMAP = { ArrowLeft: 'l', a: 'l', ArrowRight: 'r', d: 'r', ArrowUp: 'u', w: 'u', ArrowDown: 'd', s: 'd' };
+addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT') return;
+  const k = KEYMAP[e.key] || KEYMAP[e.key.toLowerCase()];
+  if (k) { keys[k] = true; e.preventDefault(); }
+});
+addEventListener('keyup', e => { const k = KEYMAP[e.key] || KEYMAP[(e.key || '').toLowerCase()]; if (k) keys[k] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+ray.camera = camera;
+canvas.addEventListener('pointerdown', e => {
+  if (stage === 'start') return;
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(place.root.children, true).find(h => h.object.isMesh && h.object !== ring);
+  if (!hit) return;
+  const x = clamp(hit.point.x, place.b.x1 + 0.4, place.b.x2 - 0.4), z = clamp(hit.point.z, place.b.z1 + 0.4, place.b.z2 - 0.4);
+  player.target = { x, z }; player.stuckT = 0;
+  ring.position.x = x; ring.position.z = z; ringT = 0.5;
+});
+
+// joystick for iPad
+const joy = { x: 0, y: 0, id: null };
+{
+  const el = $('joy'), knob = $('knob');
+  const move = e => {
+    const r = el.getBoundingClientRect();
+    let dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+    const d = Math.hypot(dx, dy), max = r.width / 2 - 20;
+    if (d > max) { dx *= max / d; dy *= max / d; }
+    knob.style.transform = `translate(${dx}px, ${dy}px)`;
+    joy.x = dx / max; joy.y = dy / max;
+  };
+  el.addEventListener('pointerdown', e => { joy.id = e.pointerId; el.setPointerCapture(e.pointerId); move(e); e.preventDefault(); });
+  el.addEventListener('pointermove', e => { if (e.pointerId === joy.id) move(e); });
+  const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+}
+// ---------- every frame ----------
+let camYaw = Math.PI;
+function updatePlayer(dt) {
+  const p = player.g.position;
+  if (stage === 'start' || stage === 'sleeping') return;
+  const jx = Math.abs(joy.x) > 0.18 ? joy.x : 0, jy = Math.abs(joy.y) > 0.18 ? joy.y : 0;
+  const turn = clamp((keys.l ? 1 : 0) - (keys.r ? 1 : 0) - jx * 0.9, -1, 1), fwd = clamp((keys.u ? 1 : 0) - (keys.d ? 0.6 : 0) - jy, -0.6, 1);
+  let moving = false;
+  const ox = p.x, oz = p.z;
+  if (turn || fwd) {
+    player.target = null;
+    player.yaw += turn * 2.6 * dt;
+    if (fwd) { p.x += Math.sin(player.yaw) * fwd * player.speed * dt; p.z += Math.cos(player.yaw) * fwd * player.speed * dt; moving = true; }
+  } else if (player.target) {
+    const dx = player.target.x - p.x, dz = player.target.z - p.z, d = Math.hypot(dx, dz);
+    if (d < 0.25) player.target = null;
+    else {
+      const want = Math.atan2(dx, dz), diff = angTo(player.yaw, want);
+      player.yaw += diff * Math.min(1, dt * 8);
+      if (Math.abs(diff) < 0.9) { const st = Math.min(d, player.speed * dt); p.x += Math.sin(player.yaw) * st; p.z += Math.cos(player.yaw) * st; moving = true; }
+    }
+  }
+  collide(place, p, 0.35);
+  const tr = player.trail, last = tr[tr.length - 1];
+  if (!last || Math.hypot(p.x - last.x, p.z - last.z) > 0.35) { tr.push({ x: p.x, z: p.z }); if (tr.length > 300) { tr.shift(); kids.forEach(k => (k.ti = Math.max(0, k.ti - 1))); } }
+  if (player.target && moving) {
+    if (Math.hypot(p.x - ox, p.z - oz) < player.speed * dt * 0.2) { player.stuckT += dt; if (player.stuckT > 0.5) player.target = null; } else player.stuckT = 0;
+  }
+  player.g.rotation.y = player.yaw;
+  animateWalk(player.P, moving, dt, 2);
+  carrySprite.position.set(p.x, player.P.top + 0.55 + Math.sin(T * 5) * 0.05, p.z);
+  touchThings();
+}
+function touchThings() {
+  const p = player.g.position;
+  // pick up by walking into things
+  for (const id in place.st) {
+    const s = place.st[id], it = itemAt(id);
+    if (it && player.carry !== it && boxDist(s.o, p.x, p.z) < 0.6) {
+      setCarry(it); sfx('pick');
+      burst(place.root, s.o.x, s.y - 0.4, s.o.z, '✨', 3);
+      if (stage === 'ready2') say('You got an apple! 🍎 Bring it to Mom.', '⭐');
+      if (stage === 'h1') say('Pretty flowers! 💐 Bring them to Mom.', '⭐');
+      if (stage === 'h3') say(`You got a bottle! 🍼 Bring it to ${baby.name}.`, '⭐');
+    }
+  }
+  if (stage === 'bedtime' && boxDist(BEDS[2].o, p.x, p.z) < 0.7) playerSleep();
+  if (stage === 'ready1' && house.kitBox && boxDist(house.kitBox, p.x, p.z) < 0.6) {
+    setStage('ready1b'); momBubbleShow(null); buildCrib();
+    say('The crib is ready! It\'s perfect! 🍼', '⭐');
+    after(1.6, () => { setStage('ready2'); momBubbleShow('🍎'); say('Thank you so much! I\'m a little hungry. Can you bring me an apple from the kitchen? 🍎'); });
+  }
+  if (stage === 'ready2' && player.carry === 'apple' && Math.hypot(mom.g.position.x - p.x, mom.g.position.z - p.z) < 1.9) giveMomApple();
+  const dMomH = Math.hypot(-4.5 - p.x, -4.4 - p.z);
+  if (stage === 'h1' && player.carry === 'flowers' && boxDist(hosp.bedBox, p.x, p.z) < 0.8) {
+    setCarry(null); setStage('h2');
+    const v = hosp.side; cyl(0.15, 0.12, 0.35, '#9fd8ff', 0, 1.07, 0, v);
+    for (const [c, x] of [['#ff6fa5', -0.08], ['#ffd23f', 0.08], ['#b48cff', 0]]) ball(0.11, c, x, 1.42, 0, v);
+    burst(hosp.root, -4.5, 2.4, -4.2, '💗', 6); sfx('yay');
+    setSprite(momHBubble, '💗', true);
+    say('They\'re beautiful! Thank you! Oh! The baby is coming! Come hold my hand! 💗');
+  } else if (stage === 'h2' && boxDist(hosp.bedBox, p.x, p.z) < 0.8) birth();
+  else if (stage === 'h3' && player.carry === 'bottle' && boxDist(hosp.bedBox, p.x, p.z) < 0.8) feedNewBaby();
+  void dMomH;
+  // kids and baby
+  for (const k of careList()) {
+    if (k !== baby && k.mode !== 'wander') continue;
+    const d = k === baby ? boxDist(house.cribBox, p.x, p.z) - 0.4 : Math.hypot(k.g.position.x - p.x, k.g.position.z - p.z);
+    if (d > 1.3) continue;
+    if (k.need === 'sleep' || k.need === 'play') {
+      k.mode = 'follow'; k.ti = Math.max(0, player.trail.length - 1); sfx('pick');
+      say(k.need === 'sleep' ? `${k.name} is sleepy! 😴 Walk to the bedroom and ${k.name} will follow you.` : `${k.name} wants to play! 🧩 Walk to the playroom and ${k.name} will follow you.`, '⭐');
+      drawBottom();
+    } else if (k.need && (k.need === 'hug' || player.carry === k.need)) fulfill(k);
+    else if (k.need && T > k.hintT) {
+      k.hintT = T + 4; sfx('no');
+      say(player.carry ? `Hmm, ${k.name} wants ${ITEMS[k.need]}, not ${ITEMS[player.carry]}.` : `${k.name} wants ${ITEMS[k.need]}! Go get one.`, '⭐');
+    } else if (!k.need && T > k.giggleT) {
+      k.giggleT = T + 6; k.happyT = 0.6; sfx('giggle');
+      const y = k === baby ? 1.5 : k.P.top + 0.3, pos = k === baby ? baby.pos : k.g.position;
+      burst(house.root, pos.x, y, pos.z, '💗', 2);
+    }
+  }
+  // playing together in the playroom
+  for (const k of kids) {
+    if (k.mode !== 'play' || T < k.giggleT || Math.hypot(k.g.position.x - p.x, k.g.position.z - p.z) > 1.8) continue;
+    k.giggleT = T + 3; hearts++; drawHearts(); saveGame(); sfx('giggle');
+    burst(house.root, k.g.position.x, 1.6, k.g.position.z, pick(['🎉', '💗', '⭐']), 3);
+    say(pick([`You're playing with ${k.name}! 🎉`, `${k.name} is laughing! 😄`, `Best babysitter ever! 🌟`]), '⭐');
+  }
+}
+function stepWalker(w, dt, collideIt) {
+  if (!w.path.length) return false;
+  const p = w.g.position, t = w.path[0];
+  const dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
+  if (d < 0.15) { w.path.shift(); if (!w.path.length && w.onArrive) { const f = w.onArrive; w.onArrive = null; f(); } return false; }
+  const st = Math.min(d, w.speed * dt);
+  p.x += dx / d * st; p.z += dz / d * st;
+  const want = Math.atan2(dx, dz);
+  w.g.rotation.y += angTo(w.g.rotation.y, want) * Math.min(1, dt * 8);
+  if (collideIt) collide(house, p, 0.3);
+  return true;
+}
+function updateHouse(dt) {
+  const momMoving = stepWalker(mom, dt, false);
+  if (dad.path.length) animateWalk(dad.P, stepWalker(dad, dt, false), dt, 1.8);
+  animateWalk(mom.P, momMoving, dt, 1.8);
+  momBubble.position.set(mom.g.position.x, mom.P.top + (mom.P.sitting ? 0.6 : 0.8) + Math.sin(T * 3) * 0.08 + mom.g.position.y, mom.g.position.z);
+  momBubble.visible = momBubble.visible && mom.g.visible;
+  dad.P.hd.rotation.z = Math.sin(T * 0.9) * 0.05;
+  const list = careList();
+  for (const k of kids) {
+    const p = k.g.position;
+    let moving = false;
+    const caring = list.includes(k);
+    const bed = BEDS[k.i], spot = PLAY[k.i];
+    if (k.mode === 'wander') {
+      if (caring && !k.need && T > k.nextNeed) { if (list.filter(x => x.need).length < 2) giveNeed(k); else k.nextNeed = T + 2; }
+      if (k.need && k.watching) { k.watching = false; setSit(k.P, false); p.y = 0; }
+      if (k.need) {
+        k.needT += dt;
+        const pp = player.g.position;
+        k.g.rotation.y += angTo(k.g.rotation.y, Math.atan2(pp.x - p.x, pp.z - p.z)) * Math.min(1, dt * 3);
+      } else if (k.pause > 0) {
+        k.pause -= dt;
+        if (k.pause <= 0 && k.watching) { k.watching = false; setSit(k.P, false); p.y = 0; }
+      } else {
+        if (!k.path.length) {
+          if (Math.random() < 0.3) { const tvs = TV_SPOTS[k.i]; k.path = [{ x: tvs.x, z: tvs.z }]; k.goTV = true; }
+          else { k.path = [{ x: rand(-9, 9), z: rand(-5.5, 7.5) }]; k.goTV = false; }
+        }
+        const ox = p.x, oz = p.z;
+        moving = stepWalker(k, dt, true);
+        if (moving && Math.hypot(p.x - ox, p.z - oz) < k.speed * dt * 0.3) { k.stuck += dt; if (k.stuck > 0.6) { k.path = []; k.stuck = 0; k.pause = rand(0.5, 1.5); } }
+        if (!k.path.length && !moving) {
+          const tvs = TV_SPOTS[k.i];
+          if (k.goTV && Math.hypot(p.x - tvs.x, p.z - tvs.z) < 0.5) { k.watching = true; setSit(k.P, true); p.y = -0.8 * k.P.s; k.g.rotation.y = Math.PI; k.pause = rand(6, 10); }
+          else k.pause = rand(1, 3);
+          k.goTV = false;
+        }
+      }
+    } else if (k.mode === 'follow') {
+      // hold hands: walk along the babysitter's footsteps
+      const tr = player.trail;
+      k.ti = Math.min(k.ti, tr.length - 1);
+      const t = tr[k.ti], dx = t.x - p.x, dz = t.z - p.z, d = Math.hypot(dx, dz);
+      if (d < 0.3) { if (k.ti < tr.length - 3) k.ti++; }
+      else {
+        const st = Math.min(d, 5.4 * dt);
+        p.x += dx / d * st; p.z += dz / d * st; moving = true;
+        k.g.rotation.y += angTo(k.g.rotation.y, Math.atan2(dx, dz)) * Math.min(1, dt * 10);
+        collide(house, p, 0.28);
+      }
+      if (k.need === 'sleep' && inBedroom(p)) {
+        fulfill(k); k.mode = 'busy';
+        k.path = [{ x: bed.x, z: bed.z + 1.9 }];
+        k.onArrive = () => {
+          k.mode = 'sleep'; k.busyUntil = stage === 'night' ? 1e9 : T + 14;
+          if (stage === 'night') after(0.5, checkAllAsleep);
+          k.P.L.forEach(l => (l.rotation.x = 0)); k.P.A.forEach(a => (a.rotation.x = 0)); k.P.rig.position.y = 0;
+          k.g.rotation.set(-Math.PI / 2, 0, 0);
+          k.g.position.set(bed.x, 0.72 + 0.3 * k.P.s, bed.z - 1.35 + k.P.top);
+          bed.cover.visible = true;
+          setSprite(k.bubble, '💤', true); k.bubble.visible = true; drawBottom();
+        };
+      } else if (k.need === 'play' && inPlayroom(p)) {
+        fulfill(k); k.mode = 'busy';
+        k.path = [{ x: spot.x, z: spot.z }];
+        k.onArrive = () => {
+          k.mode = 'play'; k.busyUntil = T + 15;
+          if (spot.act === 'blocks') { setSit(k.P, true); p.y = -0.8 * k.P.s; k.g.rotation.y = 0.6; }
+          drawBottom();
+        };
+      }
+    } else if (k.mode === 'busy' || k.mode === 'leave') {
+      moving = stepWalker(k, dt, k.mode === 'leave');
+    } else if (k.mode === 'sleep') {
+      if (T > k.busyUntil) {
+        bed.cover.visible = false; k.bubble.visible = false;
+        k.g.rotation.set(0, 0, 0); p.set(bed.x, 0, bed.z + 1.9);
+        say(`${k.name} woke up! Good morning! ☀️`, '⭐');
+        k.mode = 'leave'; k.path = [BED_IN, BED_OUT];
+        k.onArrive = () => { k.mode = 'wander'; k.nextNeed = T + rand(5, 9); k.pause = 1; drawBottom(); };
+        drawBottom();
+      }
+    } else if (k.mode === 'play') {
+      if (spot.act === 'blocks') { k.P.A[0].rotation.x = -1 + Math.sin(T * 5) * 0.4; k.P.A[1].rotation.x = -1 - Math.sin(T * 5) * 0.4; }
+      else k.P.rig.position.y = Math.abs(Math.sin(T * 5)) * 0.6;
+      if (T > k.busyUntil) {
+        setSit(k.P, false); p.y = 0; k.P.rig.position.y = 0;
+        k.mode = 'leave'; k.path = [PLAY_IN, PLAY_OUT];
+        k.onArrive = () => { k.mode = 'wander'; k.nextNeed = T + rand(5, 9); k.pause = 1; drawBottom(); };
+        drawBottom();
+      }
+    }
+    if (k.mode !== 'sleep' && k.mode !== 'play') animateWalk(k.P, moving, dt, 1.6);
+    if (k.mode === 'sleep') {
+      k.label.position.set(bed.x, 1.7 + 0.4, bed.z - 0.6);
+      k.bubble.position.set(bed.x, 2.7 + Math.sin(T * 2) * 0.1, bed.z - 0.9);
+      k.heldS.visible = false;
+      continue;
+    }
+    if (k.mode !== 'play') {
+      if (k.happyT > 0) { k.happyT -= dt; k.P.rig.position.y = Math.sin(Math.max(0, k.happyT) / 0.8 * Math.PI) * 0.8; }
+      else if (k.need && k.needT > 15 && k.mode === 'wander') {
+        k.P.rig.position.y = Math.abs(Math.sin(T * 8)) * 0.12; k.P.mouth.rotation.z = 0;
+        if (Math.random() < dt * 1.2) burst(house.root, p.x, k.P.top, p.z, '💧', 1, { vy: -0.6, size: 0.3, life: 0.8 });
+      } else if (k.need) k.P.rig.position.y = Math.abs(Math.sin(T * 4)) * 0.05;
+    }
+    const top = p.y + k.P.top + k.P.rig.position.y * k.P.s;
+    k.label.position.set(p.x, top + 0.3, p.z);
+    k.bubble.position.set(p.x, top + 1.0 + Math.sin(T * 4) * 0.08, p.z);
+    k.heldS.visible = !!k.held;
+    if (k.held) { const a = k.g.rotation.y; k.heldS.position.set(p.x + Math.sin(a) * 0.32, p.y + 0.95 * k.P.s + 0.1 + k.P.rig.position.y * k.P.s, p.z + Math.cos(a) * 0.32); }
+  }
+  if (baby && baby.bundle) {
+    if (list.includes(baby) && !baby.need && T > baby.nextNeed) { if (list.filter(x => x.need).length < 2) giveNeed(baby); else baby.nextNeed = T + 2; }
+    if (baby.need) { baby.needT += dt; baby.bundle.rotation.z = Math.sin(T * (baby.needT > 15 ? 14 : 5)) * 0.06; }
+    else baby.bundle.rotation.z *= 0.9;
+    if (baby.happyT > 0) { baby.happyT -= dt; baby.bundle.position.y = 0.95 + Math.sin(Math.max(0, baby.happyT) / 0.8 * Math.PI) * 0.25; }
+    if (baby.held) { baby.heldS.visible = true; setSprite(baby.heldS, ITEMS[baby.held]); baby.heldS.position.set(7.6, 1.45, -7.4); }
+    baby.bubble.position.y = 2.3 + Math.sin(T * 4) * 0.08;
+  }
+}
+function updateFx(dt) {
+  for (let i = fx.length - 1; i >= 0; i--) {
+    const f = fx[i]; f.life -= dt;
+    f.s.position.y += f.vy * dt; f.s.position.x += f.vx * dt;
+    f.s.material.opacity = Math.max(0, f.life / f.max);
+    if (f.life <= 0) { f.s.parent && f.s.parent.remove(f.s); f.s.material.dispose(); fx.splice(i, 1); }
+  }
+  if (ringT > 0) { ringT -= dt; ring.material.opacity = ringT * 1.6; ring.scale.setScalar(1 + (0.5 - ringT) * 2); } else ring.material.opacity = 0;
+  for (const pl of [house, hosp]) for (const id in pl.st) { const s = pl.st[id]; s.icon.position.y = s.y + Math.sin(T * 3 + s.o.x) * 0.1; }
+  // where the yellow arrow points
+  let at = null;
+  if (stage === 'ready1') at = { x: 8, y: 2.6, z: -7.6 };
+  else if (stage === 'ready2') at = player.carry === 'apple' ? (inKitchen(player.g.position) ? { x: -12, y: 3.8, z: -4.5 } : { x: mom.g.position.x, y: 3.4, z: mom.g.position.z }) : (inKitchen(player.g.position) ? { x: -19.4, y: 2.6, z: -8.4 } : { x: -12, y: 3.8, z: -4.5 });
+  else if (stage === 'h1') at = player.carry === 'flowers' ? { x: -4.5, y: 3.8, z: -4.4 } : { x: 6.6, y: 3.2, z: -4.8 };
+  else if (stage === 'h2') at = { x: -4.5, y: 3.8, z: -4.4 };
+  else if (stage === 'h3') at = player.carry === 'bottle' ? { x: -4.5, y: 3.8, z: -4.4 } : { x: 6.6, y: 2.9, z: 2.5 };
+  else if (stage === 'bedtime') at = inMyRoom(player.g.position) ? { x: BEDS[2].x, y: 2.6, z: BEDS[2].z } : { x: -12, y: 3.8, z: 4.5 };
+  else if (place === house) {
+    const f = kids.find(k => k.mode === 'follow'), pp = player.g.position;
+    if (f && f.need === 'sleep') at = inBedroom(pp) ? { x: BEDS[f.i].x, y: 2.6, z: BEDS[f.i].z } : { x: 12, y: 3.8, z: -6 };
+    else if (f && f.need === 'play') at = inPlayroom(pp) ? { x: PLAY[f.i].x, y: 2.4, z: PLAY[f.i].z } : { x: 12, y: 3.8, z: 4 };
+  }
+  arrow.visible = !!at;
+  if (at) arrow.position.set(at.x, at.y + Math.abs(Math.sin(T * 4)) * 0.4, at.z);
+  if (stage === 'ready1' || stage === 'ready2') momBubble.position.y = 3.0 + Math.sin(T * 3) * 0.08;
+  momHBubble.position.y = 3.2 + Math.sin(T * 3) * 0.08;
+  momH.hd.rotation.z = Math.sin(T * 1.2) * 0.06;
+  nurse.hd.rotation.z = Math.sin(T * 1.5 + 1) * 0.05;
+}
+function updateCamera(dt) {
+  const p = player.g.position;
+  camYaw += angTo(camYaw, player.yaw) * (1 - Math.exp(-dt * 3));
+  const fx = Math.sin(camYaw), fz = Math.cos(camYaw);
+  const b = place.b;
+  let t = 1;
+  for (let i = 1; i <= 14; i++) {
+    const q = i / 14, x = p.x - fx * 5 * q, z = p.z - fz * 5 * q;
+    if (place.walls.some(o => x > o.x1 - 0.3 && x < o.x2 + 0.3 && z > o.z1 - 0.3 && z < o.z2 + 0.3)) { t = Math.max(0.12, (i - 1) / 14); break; }
+  }
+  const cx = clamp(p.x - fx * 5 * t, b.x1 + 0.4, b.x2 - 0.4), cz = clamp(p.z - fz * 5 * t, b.z1 + 0.4, b.z2 - 0.4);
+  camera.position.set(cx, 2.6 + 0.7 * t, cz);
+  camera.lookAt(p.x + fx * 2.5, 1.0, p.z + fz * 2.5);
+}
+
+const clock = new THREE.Clock();
+let tvT = -1;
+function loop() {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  T += dt;
+  for (let i = timers.length - 1; i >= 0; i--) if (T >= timers[i].t) { const t = timers.splice(i, 1)[0]; t.f(); }
+  for (let i = tweens.length - 1; i >= 0; i--) {
+    const w = tweens[i], k = Math.min(1, (T - w.s) / w.d);
+    w.f(k); if (k >= 1) { tweens.splice(i, 1); w.done && w.done(); }
+  }
+  updatePlayer(dt);
+  if (place === house) updateHouse(dt);
+  updateFx(dt);
+  if (place === house && (T - tvT > 0.08)) { tvT = T; drawTV(T); }
+  updateCamera(dt);
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+
+// ---------- saving your spot ----------
+const SAVE_KEY = 'happy-family-house-save';
+let checkpoint = null;
+function saveGame(cp) {
+  if (cp) checkpoint = cp;
+  if (!checkpoint || kids.length < 2) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, cp: checkpoint, n5: kids[0].name, n3: kids[1].name, hearts, careHearts, nightHearts })); } catch (e) {}
+}
+function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.v === 1 && d.cp ? d : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+const WHERE = { ready: 'getting ready for the baby', care1: 'watching the kids while Mom was at the store', hosp: 'at the hospital', night: 'spending the night at home', care2: 'home with baby Jack' };
+function continueGame(d) {
+  const n5 = String(d.n5 || 'Lily').slice(0, 12), n3 = String(d.n3 || 'Rosie').slice(0, 12);
+  $('start').hidden = true;
+  if (d.cp === 'care2') { restoreHome(d); return; }
+  hearts = d.hearts | 0; drawHearts();
+  makeKid('k5', 5, n5, -2, 3); makeKid('k3', 3, n3, 4, 2.5);
+  if (d.cp === 'ready') { startStory(); return; }
+  buildCrib(true);
+  if (d.cp === 'care1') {
+    setStage('care1'); checkpoint = 'care1';
+    careHearts = Math.min(d.careHearts | 0, CARE1_GOAL - 1);
+    mom.g.visible = false; momBubbleShow(null);
+    kids.forEach((k, i) => (k.nextNeed = T + 3 + i * 3));
+    say(`Welcome back! Mom is still at the store. 🛍️ Take care of ${n5} and ${n3}!`, '⭐');
+    goal(`Mom is at the store 🛍️\nTake care of the kids: ${careHearts}/${CARE1_GOAL} 💗`);
+  } else if (d.cp === 'hosp') enterHospital();
+  else if (d.cp === 'night') {
+    baby = { name: 'Jack', girl: false, color: '#a8d8ff', need: null, needT: 0, nextNeed: 1e9, hintT: 0, giggleT: 0 };
+    enterNight();
+    nightHearts = Math.min(d.nightHearts | 0, NIGHT_GOAL); saveGame();
+    goal(`Night time 🌙\nHelp ${n5} and ${n3}: ${nightHearts}/${NIGHT_GOAL} 💗`);
+  }
+  sfx('yay');
+}
+$('play').addEventListener('click', startGame);
+$('cont').addEventListener('click', () => { const d = loadSave(); if (d) continueGame(d); else startGame(); });
+// (skipped on this computer's test server unless ?sw is added, so changes show up right away)
+if ('serviceWorker' in navigator && location.protocol === 'https:' || /[?&]sw\b/.test(location.search)) {
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+}
+
+// keep the game going if the page reloads for a new version
+function restoreHome(d) {
+  makeKid('k5', 5, String(d.n5 || 'Lily').slice(0, 12), -2, 3); makeKid('k3', 3, String(d.n3 || 'Rosie').slice(0, 12), 4, 2.5);
+  $('start').hidden = true;
+  hearts = d.hearts | 0; drawHearts();
+  baby = { name: 'Jack', girl: false, color: '#a8d8ff', need: null, needT: 0, nextNeed: 1e9, hintT: 0, giggleT: 0 };
+  buildCrib(true);
+  enterHome2();
+}
+const hot = window.claude && window.claude.hot;
+if (hot && hot.snapshot) hot.snapshot(() => stage === 'care2' && baby ? { stage: 'care2', n5: kids[0].name, n3: kids[1].name, baby: baby.name, girl: baby.girl, hearts } : { stage: 'start' });
+function boot(d) {
+  enterPlace(house, 2, 5.5, Math.PI);
+  momSitSofa();
+  if (d && d.stage === 'care2') restoreHome(d);
+  else if (location.hash === '#night' || location.hash === '#bedtime') { // shortcuts for testing: jump to the night at home
+    makeKid('k5', 5, 'Lily', -2, 3); makeKid('k3', 3, 'Rosie', 4, 2.5);
+    $('start').hidden = true; buildCrib(true);
+    baby = { name: 'Jack', girl: false, color: '#a8d8ff', need: null, needT: 0, nextNeed: 1e9, hintT: 0, giggleT: 0 };
+    enterNight();
+    if (location.hash === '#bedtime') nightHearts = NIGHT_GOAL;
+  } else {
+    const sv = loadSave();
+    if (sv) {
+      $('cont').hidden = false; $('contWhere').hidden = false;
+      $('contWhere').textContent = 'You were ' + (WHERE[sv.cp] || 'playing') + '.';
+      $('play').textContent = 'New game'; $('play').classList.add('alt');
+      $('n5').value = String(sv.n5 || 'Lily').slice(0, 12); $('n3').value = String(sv.n3 || 'Rosie').slice(0, 12);
+    }
+  }
+  loop();
+}
+if (hot && hot.ready) hot.ready(boot); else boot(hot && hot.data || {});
+}
+</script>
+</body>
+</html>
