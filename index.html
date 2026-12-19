@@ -232,8 +232,12 @@ function person(o, parent) {
     ball(0.022, '#120a10', 0, -0.004, 0.044, e).scale.set(1, 1, 0.4);
     ball(0.014, '#ffffff', 0.018, 0.018, 0.052, e);
     mesh(new THREE.SphereGeometry(0.09, 20, 10, 0, Math.PI * 2, 0, Math.PI * 0.22), shade(skin, 0.95), 0, 0.004, 0, e).scale.set(1.28, 1.0, 0.56);
-    box(0.17, 0.014, 0.02, '#2a1a14', 0, 0.071, 0.03, e);
-    box(0.045, 0.013, 0.015, '#2a1a14', sx * 0.095, 0.072, 0.02, e).rotation.z = sx * 0.45;
+    if (style === 'baby') { // soft little lashes, so a baby never looks grumpy from above
+      const lash = mesh(new THREE.TorusGeometry(0.1, 0.007, 4, 12, Math.PI * 0.62), '#7a5a48', 0, -0.02, 0.035, e); lash.rotation.z = Math.PI * 0.19; lash.scale.set(1.08, 0.9, 1);
+    } else {
+      box(0.17, 0.014, 0.02, '#2a1a14', 0, 0.071, 0.03, e);
+      box(0.045, 0.013, 0.015, '#2a1a14', sx * 0.095, 0.072, 0.02, e).rotation.z = sx * 0.45;
+    }
     const br = mesh(new THREE.TorusGeometry(0.075, 0.013, 6, 12, Math.PI * 0.7), shade(hc, 0.85), sx * 0.17, 0.17 + (big - 1) * 0.1, 0.43, hd);
     br.rotation.z = Math.PI * 0.15;
     mesh(new THREE.SphereGeometry(0.075, 12, 8), blush, sx * 0.28, -0.17, 0.4, hd).scale.set(1, 0.7, 0.3);
