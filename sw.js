@@ -1,5 +1,5 @@
 // Saves the game on the device so it works with no internet.
-const CACHE = 'happy-family-house-only-wanted';
+const CACHE = 'happy-family-house-growing-family';
 const FILES = ['./', './index.html', './three.min.js', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));

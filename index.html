@@ -11,7 +11,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>Happy Family House</title>
-<meta name="claude:search" content="A 3D family game for kids, played from the ground behind your character. You are the babysitter: help Mom get ready for baby number three, take care of two little sisters while Mom is out, then go to the hospital where the baby is born, and bring everyone home. Walk into things to pick them up. A cozy caring and babysitting game like a virtual family game.">
+<meta name="claude:search" content="A 3D family game for kids, played from the ground behind your character. You are the babysitter: meet a family having their first baby, visit the hospital for each new baby, and watch the kids grow up until baby number three arrives. Walk into things to pick them up. A cozy caring and babysitting game like a virtual family game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
@@ -83,9 +83,9 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
 <div id="start" class="screen">
   <div class="card">
     <h1>Happy Family House</h1>
-    <p class="sub">Mom is having baby number 3! You're the babysitter! Help get ready, and take care of Lily and Rosie.</p>
-    <label class="field"><span>Kid, age 5:</span><input id="n5" maxlength="12" value="Lily"></label>
-    <label class="field"><span>Kid, age 3:</span><input id="n3" maxlength="12" value="Rosie"></label>
+    <p class="sub">Meet a family who is having their very first baby! You're the babysitter. Help them get ready, and watch the kids grow up!</p>
+    <label class="field"><span>First baby:</span><input id="n5" maxlength="12" value="Lily"></label>
+    <label class="field"><span>Second baby:</span><input id="n3" maxlength="12" value="Rosie"></label>
     <button class="go" id="cont" hidden>Keep playing ▶</button>
     <p class="keys" id="contWhere" hidden></p>
     <button class="go" id="play">Let's play!</button>
@@ -689,6 +689,11 @@ function walker(look, place) {
 const mom = walker(LOOK.mom = { ...LOOK.mom, belly: true }, house); mom.speed = 2.6; mom.ghost = true;
 const dad = walker(LOOK.dad, house);
 const momBubble = sprite('🍎', 0.9, true, house.root); momBubble.visible = false;
+const momBelly = mom.P.belly;
+function setMomBelly(on) {
+  if (on && !mom.P.belly) { momBelly.scale.setScalar(1); mom.P.rig.add(momBelly); mom.P.belly = momBelly; }
+  if (!on && mom.P.belly) { mom.P.rig.remove(mom.P.belly); mom.P.belly = null; }
+}
 dad.g.position.set(-15.9, -0.12, -3.4); dad.g.rotation.y = -Math.PI / 2; setSit(dad.P, true);
 dad.P.A.forEach(a => (a.rotation.x = -1.1));
 const paper = box(0.9, 0.6, 0.03, '#f4f1ea', -16.55, 1.35, -3.4, house.root); paper.rotation.y = Math.PI / 2;
@@ -700,12 +705,28 @@ function makeKid(lookKey, age, name, x, z) {
   k.heldS = sprite('🍎', 0.42, false, house.root); k.heldS.visible = false;
   const bd = BEDS[k.i]; house.root.remove(bd.label); bd.label = label(name, house.root); bd.label.position.set(bd.x, 1.75, bd.z - 1.3);
   k.speed = age === 5 ? 1.9 : 1.5;
+  k.P.s0 = k.P.s; k.P.top0 = k.P.top;
   k.label = label(name, house.root);
   k.bubble = sprite('🍎', 0.8, true, house.root); k.bubble.visible = false;
   kids.push(k);
   return k;
 }
 let baby = null; // {name, girl, bundle, bubble, need...}
+// the family grows: chapter 1 = Mom is having the first baby, 2 = the second, 3 = Jack
+let chap = 3, growHearts = 0;
+const NAMES = ['Lily', 'Rosie'];
+const KID_INFO = [{ key: 'k5', age: 5, color: '#ff94c2', x: -2, z: 3 }, { key: 'k3', age: 3, color: '#c9a7ff', x: 4, z: 2.5 }];
+const GROW = { 1: { from: [0.3], to: [0.42] }, 2: { from: [0.42, 0.3], to: [0.56, 0.45] } };
+const GROW_GOAL = 6;
+function setKidSize(k, sz) {
+  k.g.scale.setScalar(sz); k.P.top = k.P.top0 * sz / k.P.s0; k.P.s = sz;
+  k.speed = 1.1 + (sz - 0.3) * 3;
+}
+function addKid(i, sz) {
+  const d = KID_INFO[i], k = makeKid(d.key, d.age, NAMES[i], d.x, d.z);
+  if (sz) setKidSize(k, sz);
+  return k;
+}
 function resetKid(k) {
   BEDS[k.i].cover.visible = false;
   k.mode = 'wander'; k.need = null; k.bubble.visible = false; k.path = []; k.onArrive = null; k.nextNeed = 1e9; k.watching = false; k.goTV = false;
@@ -786,7 +807,7 @@ function burst(parent, x, y, z, e, n, o = {}) {
 // ---------- the story ----------
 let stage = 'start', momToken = 0, momStay = false, babyHelps = 0;
 function itemAt(id) {
-  const care = stage === 'care1' || stage === 'care2' || stage === 'momBack' || stage === 'night' || stage === 'bedtime';
+  const care = stage === 'grow' || stage === 'care1' || stage === 'care2' || stage === 'momBack' || stage === 'night' || stage === 'bedtime';
   if (id === 'fruit') return stage === 'ready2' || care ? 'apple' : null;
   if (id === 'toys') return care ? 'ball' : null;
   if (id === 'teddy') return care ? 'teddy' : null;
@@ -891,20 +912,81 @@ function momNext() {
 
 function startGame() {
   clearSave();
-  const n5 = $('n5').value.trim() || 'Lily', n3 = $('n3').value.trim() || 'Rosie';
-  makeKid('k5', 5, n5, -2, 3); makeKid('k3', 3, n3, 4, 2.5);
+  NAMES[0] = $('n5').value.trim().slice(0, 12) || 'Lily'; NAMES[1] = $('n3').value.trim().slice(0, 12) || 'Rosie';
+  chap = 1;
   startStory();
 }
 function startStory() {
   $('start').hidden = true;
   enterPlace(house, 2, 5.5, Math.PI);
   momSitSofa();
+  setMomBelly(true);
   setStage('ready1');
   momBubbleShow('📦');
-  say('Baby number 3 is coming soon! 👶 Can you help me get ready? First, build the crib! Walk into the big box.');
-  goal('Get ready for the baby!');
+  say('Hi! I\'m Mom, and this is Dad! 👋 We\'re having our very first baby! 👶 Can you help us get ready? First, build the crib! Walk into the big box.');
+  goal('Get ready for the first baby!');
   sfx('yay');
-  saveGame('ready');
+  saveGame('ch1');
+}
+// Mom is having another baby (chapter 2 or 3)
+function startBabyChapter(n) {
+  chap = n;
+  if (!house.crib) buildCrib(true);
+  moveKids(house);
+  enterPlace(house, 2, 5.5, Math.PI);
+  setNight(false); dadAtTable();
+  momToken++; mom.path = []; mom.g.visible = true; momSitSofa(); setMomBelly(true);
+  kids.forEach(resetKid);
+  kids.forEach((k, i) => k.g.position.set(KID_INFO[i].x, 0, KID_INFO[i].z));
+  setStage('ready2'); momBubbleShow('🍎');
+  if (n === 2) say(`Guess what? We're having another baby! 👶 ${NAMES[0]} is going to be a big sister! I'm a little hungry. Can you bring me an apple from the kitchen? 🍎`);
+  else say(`Guess what? Baby number 3 is coming soon! 👶 I'm a little hungry. Can you bring me an apple from the kitchen? 🍎`);
+  goal(n === 2 ? 'Baby number 2 is coming! 👶' : 'Baby number 3 is coming! 👶');
+  sfx('magic');
+  saveGame('ch' + n);
+}
+// the kids grow up a little every time you help them
+function enterGrow(n) {
+  chap = n;
+  if (!house.crib) buildCrib(true);
+  if (kids.length < n) addKid(n - 1);
+  kids.forEach((k, i) => setKidSize(k, GROW[n].from[i]));
+  moveKids(house);
+  enterPlace(house, 2, 5.5, Math.PI);
+  setNight(false); dadAtTable();
+  momToken++; mom.path = []; mom.g.visible = true; momSitSofa(); setMomBelly(false); momBubbleShow(null);
+  kids.forEach(resetKid);
+  kids.forEach((k, i) => k.g.position.set(KID_INFO[i].x, 0, KID_INFO[i].z));
+  setStage('grow'); growHearts = 0;
+  kids.forEach((k, i) => (k.nextNeed = T + 3 + i * 3));
+  if (n === 1) say(`Look at ${NAMES[0]}! She's growing up! 🌱 Every time you help her, she gets a little bigger. Can you take care of her?`);
+  else say(`${NAMES[1]} is growing up too! 🌱 Every time you help, they get a little bigger. Can you take care of ${NAMES[0]} and ${NAMES[1]}?`);
+  growGoal();
+  saveGame('grow' + n);
+}
+function growGoal() { goal(`${chap === 1 ? NAMES[0] + ' is' : 'The kids are'} growing up! 🌱\nHelp: ${Math.min(growHearts, GROW_GOAL)}/${GROW_GOAL} 💗`); }
+function growStep() {
+  growHearts++; growGoal();
+  const q = Math.min(1, growHearts / GROW_GOAL), G = GROW[chap];
+  kids.forEach((k, i) => {
+    const a = k.P.s, b = G.from[i] + (G.to[i] - G.from[i]) * q;
+    tween(0.8, t => setKidSize(k, a + (b - a) * t));
+    burst(place.root, k.g.position.x, k.P.top, k.g.position.z, '✨', 4);
+  });
+  if (growHearts === GROW_GOAL) { setStage('grown'); after(2, growDone); }
+}
+function growDone() {
+  kids.forEach(resetKid); drawBottom();
+  sfx('magic');
+  if (chap === 1) {
+    big(`${NAMES[0]} is 2 years old! 🎂`);
+    say(`Happy birthday, ${NAMES[0]}! 🎂 You're so big now!`);
+    after(4, () => startBabyChapter(2));
+  } else {
+    big(`${NAMES[0]} is 5 and ${NAMES[1]} is 3! 🎂`);
+    say(`Wow, look how big ${NAMES[0]} and ${NAMES[1]} are! 🎂`);
+    after(4, () => startBabyChapter(3));
+  }
 }
 function buildCrib(instant) {
   if (house.crib) return;
@@ -923,9 +1005,18 @@ function buildCrib(instant) {
   tween(0.6, k => c.scale.setScalar(Math.max(0.01, easeBack(k))));
   burst(R, 8, 1.4, -7.8, '✨', 8); sfx('build');
 }
+function goHospital() {
+  say('Oh! Oh! The baby is coming! 👶 We need to go to the hospital!');
+  big('The baby is coming!'); sfx('magic');
+  after(3, () => {
+    say('I\'ll get the car! Everybody in! 🚗', '👨 Dad');
+    after(2.6, () => trip('Driving to the hospital…', enterHospital));
+  });
+}
 function giveMomApple() {
   setCarry(null); momBubbleShow(null);
   burst(house.root, mom.g.position.x, 2.4, mom.g.position.z, '💗', 6); sfx('yay');
+  if (chap < 3) { setStage('momBack'); say('Yum, thank you! 🍎'); after(2.5, goHospital); return; }
   say(`Yum, thank you! Now I need to go to the store to buy baby clothes. 🛍️ Can you take care of ${kids[0].name} and ${kids[1].name} while I'm gone?`);
   setStage('care1');
   careHearts = 0;
@@ -942,14 +1033,7 @@ function care1Done() {
   momReturn(() => {
     say('I\'m back! Thank you for taking such good care of them! 💗');
     burst(house.root, mom.g.position.x, 2.4, mom.g.position.z, '💗', 6);
-    after(3.2, () => {
-      say('Oh! Oh! The baby is coming! 👶 We need to go to the hospital!');
-      big('The baby is coming!'); sfx('magic');
-      after(3, () => {
-        say('I\'ll get the car! Everybody in! 🚗', '👨 Dad');
-        after(2.6, () => trip('Driving to the hospital…', enterHospital));
-      });
-    });
+    after(3.2, goHospital);
   });
 }
 function trip(text, then, o = {}) {
@@ -964,11 +1048,16 @@ function trip(text, then, o = {}) {
 function enterHospital() {
   enterPlace(hosp, 1.8, 4.3, Math.PI);
   saveGame('hosp');
-  if (!hLabels.length) kids.forEach((k, i) => { const l = label(k.name, hosp.root); const g = hKids[i].g; l.position.set(g.position.x, hKids[i].top + 0.3, g.position.z); hLabels.push(l); });
+  hLabels.forEach(l => hosp.root.remove(l)); hLabels.length = 0;
+  hKids.forEach((h, i) => { h.g.visible = i < kids.length; if (kids[i]) h.g.scale.setScalar(kids[i].P.s); });
+  kids.forEach((k, i) => { const l = label(k.name, hosp.root); const g = hKids[i].g; l.position.set(g.position.x, k.P.top + 0.3, g.position.z); hLabels.push(l); });
+  if (!momH.belly.parent) { momH.belly.scale.setScalar(1); momH.rig.add(momH.belly); }
+  setSit(momH, true);
+  if (hBundle) { hosp.root.remove(hBundle); hBundle = null; }
   setStage('h1');
   goal('At the hospital 🏥');
   momHBubble.visible = true; setSprite(momHBubble, '💐', true);
-  say('Hi! Mom will have the baby very soon. Can you bring her some flowers to make her happy? 💐', '👩‍⚕️ Nurse');
+  say(`Hi! Mom will have ${chap === 1 ? 'her very first' : 'the'} baby very soon. Can you bring her some flowers to make her happy? 💐`, '👩‍⚕️ Nurse');
 }
 function birth() {
   setStage('birth');
@@ -983,8 +1072,14 @@ function birth() {
     momH.A.forEach(a => (a.rotation.x = -1.0));
     tween(0.6, k => hBundle.scale.setScalar(Math.max(0.01, easeBack(k) * 0.85)));
   });
-  after(2.4, () => big('Baby Jack is here! 👶'));
-  after(5, () => {
+  after(2.4, () => big(`Baby ${newbornName()} is here! 👶`));
+  if (chap < 3) after(5, () => {
+    hBundle.children[0].material = mat(KID_INFO[chap - 1].color);
+    setStage('h3');
+    say(chap === 1 ? `Say hi to baby ${NAMES[0]}! 💗 She is hungry. Can you get a bottle from the cart? 🍼` : `Say hi to ${NAMES[0]}'s baby sister, ${NAMES[1]}! 💜 She is hungry. Can you get a bottle from the cart? 🍼`, '👩‍⚕️ Nurse');
+    momHBubble.visible = true; setSprite(momHBubble, '🍼', true);
+  });
+  else after(5, () => {
     baby = { name: 'Jack', girl: false, color: '#a8d8ff', need: null, needT: 0, nextNeed: 1e9, hintT: 0, giggleT: 0 };
     hBundle.children[0].material = mat(baby.color);
     setStage('h3');
@@ -992,10 +1087,20 @@ function birth() {
     momHBubble.visible = true; setSprite(momHBubble, '🍼', true);
   });
 }
+const newbornName = () => chap < 3 ? NAMES[chap - 1] : 'Jack';
 function feedNewBaby() {
   setCarry(null); momHBubble.visible = false;
   burst(hosp.root, -4.5, 2.2, -4, '💗', 8); sfx('yay');
   setStage('goHome');
+  if (chap < 3) {
+    const nb = newbornName();
+    say(`${nb} loves you already! You're the best babysitter! 💗`);
+    after(3.2, () => {
+      say(`${nb} is healthy! Mom and ${nb} can go home today! 🏠`, '👩‍⚕️ Nurse');
+      after(3.4, () => trip('Driving home…', () => trip(`Time goes by… ${nb} is growing up!`, () => enterGrow(chap), { emoji: '🌱', bg: '#8fd16a' })));
+    });
+    return;
+  }
   say(`${baby.name} loves you already! You're the best babysitter! 💗`);
   after(3.2, () => {
     say(`${baby.name} is healthy! But Mom and ${baby.name} need to stay at the hospital tonight. 🌙`, '👩‍⚕️ Nurse');
@@ -1157,7 +1262,7 @@ function enterHome2() {
 
 // needs
 const KID_NEEDS = ['apple', 'meal', 'meal', 'teddy', 'ball', 'book', 'hug', 'play', 'play', 'tv'], BABY_NEEDS = ['bottle', 'hug', 'teddy'];
-function careList() { return stage === 'care2' && baby ? [...kids, baby] : stage === 'care1' || stage === 'night' || stage === 'park' ? kids : []; }
+function careList() { return stage === 'care2' && baby ? [...kids, baby] : stage === 'grow' || stage === 'care1' || stage === 'night' || stage === 'park' ? kids : []; }
 const PARK_NEEDS = ['icecream', 'bread', 'hug', 'swing', 'slide', 'swing', 'slide'];
 function giveNeed(k) {
   if (stage === 'park') {
@@ -1208,6 +1313,7 @@ function fulfill(k) {
       kids.forEach(x => { if (x.mode === 'wander' && x.need !== 'sleep') { x.need = null; x.bubble.visible = false; x.nextNeed = T + 0.5; } });
     });
   }
+  if (stage === 'grow') growStep();
   if (stage === 'care1') {
     careHearts++;
     goal(`Mom is at the store 🛍️\nTake care of the kids: ${careHearts}/${CARE1_GOAL} 💗`);
@@ -1319,7 +1425,7 @@ function touchThings() {
       burst(place.root, s.o.x, s.y - 0.4, s.o.z, '✨', 3);
       if (stage === 'ready2') say('You got an apple! 🍎 Bring it to Mom.', '⭐');
       if (stage === 'h1') say('Pretty flowers! 💐 Bring them to Mom.', '⭐');
-      if (stage === 'h3') say(`You got a bottle! 🍼 Bring it to ${baby.name}.`, '⭐');
+      if (stage === 'h3') say(`You got a bottle! 🍼 Bring it to ${newbornName()}.`, '⭐');
     }
   }
   if (place === house) {
@@ -1649,19 +1755,29 @@ const TEST = /^#(night|bedtime|park|evening)$/.test(location.hash);
 function saveGame(cp) {
   if (cp) checkpoint = cp;
   if (TEST) return;
-  if (!checkpoint || kids.length < 2) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, cp: checkpoint, n5: kids[0].name, n3: kids[1].name, hearts, careHearts, nightHearts, days })); } catch (e) {}
+  if (!checkpoint) return;
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, cp: checkpoint, chap, n5: NAMES[0], n3: NAMES[1], hearts, careHearts, nightHearts, days })); } catch (e) {}
 }
 function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.v === 1 && d.cp ? d : null; } catch (e) { return null; } }
 function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
-const WHERE = { park: 'at the park', night2: 'getting the kids ready for bed', ready: 'getting ready for the baby', care1: 'watching the kids while Mom was at the store', hosp: 'at the hospital', night: 'spending the night at home', care2: 'home with baby Jack' };
+const WHERE = { ch1: 'meeting the family', grow1: 'watching the first baby grow up', ch2: 'getting ready for baby number 2', grow2: 'watching the kids grow up', ch3: 'getting ready for baby number 3', park: 'at the park', night2: 'getting the kids ready for bed', ready: 'getting ready for the baby', care1: 'watching the kids while Mom was at the store', hosp: 'at the hospital', night: 'spending the night at home', care2: 'home with baby Jack' };
 function continueGame(d) {
   const n5 = String(d.n5 || 'Lily').slice(0, 12), n3 = String(d.n3 || 'Rosie').slice(0, 12);
   $('start').hidden = true;
   if (d.cp === 'care2') { restoreHome(d); return; }
   hearts = d.hearts | 0; drawHearts();
-  makeKid('k5', 5, n5, -2, 3); makeKid('k3', 3, n3, 4, 2.5);
-  if (d.cp === 'ready') { startStory(); return; }
+  NAMES[0] = n5; NAMES[1] = n3;
+  const c = d.cp === 'hosp' ? (d.chap | 0) || 3 : 3;
+  if (d.cp === 'ch1' || (d.cp === 'hosp' && c === 1)) { chap = 1; if (d.cp === 'ch1') { startStory(); return; } }
+  else if (d.cp === 'grow1') { enterGrow(1); return; }
+  else if (d.cp === 'ch2' || d.cp === 'grow2' || (d.cp === 'hosp' && c === 2)) {
+    addKid(0, 0.42); chap = 2;
+    if (d.cp === 'ch2') { startBabyChapter(2); return; }
+    if (d.cp === 'grow2') { enterGrow(2); return; }
+  } else {
+    addKid(0); addKid(1);
+    if (d.cp === 'ready' || d.cp === 'ch3') { startBabyChapter(3); return; }
+  }
   buildCrib(true);
   if (d.cp === 'care1') {
     setStage('care1'); checkpoint = 'care1';
