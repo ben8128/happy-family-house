@@ -90,7 +90,8 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
     <h1>Happy Family House</h1>
     <p class="sub">Meet a family who is having their very first baby! You're the babysitter. Help them get ready, and watch the kids grow up!</p>
     <p class="pickq">Who do you want to be?</p>
-    <div class="chars"><button class="char" data-k="you"><img alt="Babysitter with a red ponytail">Ponytail</button><button class="char" data-k="you2"><img alt="Babysitter with long blond hair">Long hair</button></div>
+    <div class="chars"><button class="char" data-k="you"><img alt="Babysitter girl with a brown ponytail"><span class="cn">Ponytail</span></button><button class="char" data-k="you2"><img alt="Babysitter boy with short golden-brown hair"><span class="cn">Short hair</span></button></div>
+    <label class="field"><span>Your name:</span><input id="myName" maxlength="12" placeholder="Type your name" autocomplete="off"></label>
     <label class="field"><span>First baby:</span><input id="n5" maxlength="12" value="Lily"></label>
     <label class="field"><span>Second baby:</span><input id="n3" maxlength="12" value="Rosie"></label>
     <button class="go" id="cont" hidden>Keep playing ▶</button>
@@ -312,8 +313,8 @@ const SKIN = '#f6d5bd', EYES = '#6a4226';
 const LOOK = {
   mom: { skin: SKIN, eyes: EYES, hair: '#5b3420', shirt: '#ff8fb1', pants: '#4a6fd6', shoes: '#ffffff', style: 'long', s: 0.72, head: 0.9 },
   dad: { skin: shade(SKIN, 0.96), eyes: EYES, hair: '#4a2a18', shirt: '#5fb87a', pants: '#3b4a6b', shoes: '#6b4a32', style: 'short', glasses: true, s: 0.8, head: 0.9 },
-  you2: { skin: SKIN, eyes: '#4f8a4a', hair: '#f0c36a', shirt: '#6fd08c', pants: '#8f6bd8', shoes: '#ffffff', style: 'long', s: 0.72, head: 0.95 },
-  you: { skin: SKIN, eyes: '#3d7bb8', hair: '#a8552c', shirt: '#ffb627', pants: '#3a9cff', shoes: '#ff6f9f', style: 'pony', tie: '#ff6f9f', s: 0.72, head: 0.95 },
+  you2: { skin: SKIN, eyes: '#4f8a4a', hair: '#a87d3f', shirt: '#6fd08c', pants: '#4a6fa5', shoes: '#ffffff', style: 'short', s: 0.72, head: 0.95 },
+  you: { skin: SKIN, eyes: '#3d7bb8', hair: '#6b4226', shirt: '#ffb627', pants: '#3a9cff', shoes: '#ff6f9f', style: 'pony', tie: '#ff6f9f', s: 0.72, head: 0.95 },
   k5: { skin: SKIN, eyes: EYES, hair: '#68391f', shirt: '#ff94c2', pants: '#ffe3ee', dress: true, shoes: '#b48cff', style: 'pigtails', tie: '#ffd23f', s: 0.56, head: 1.2 },
   k3: { skin: SKIN, eyes: EYES, hair: '#5e3520', shirt: '#c9a7ff', stripe: '#ffffff', pants: '#fff0b8', dress: true, shoes: '#ff6b6b', style: 'bun', s: 0.45, head: 1.32 },
   nurse: { skin: '#c98d62', eyes: '#3a2418', hair: '#2a1a12', shirt: '#4fd1c5', pants: '#4fd1c5', shoes: '#ffffff', style: 'bun', cap: '#ffffff', s: 0.75, head: 0.9 },
@@ -772,8 +773,27 @@ function setMe(key) {
     par.remove(old); player.g = player.P.g; player.look = key;
   }
   document.querySelectorAll('.char').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+  $('myName').value = myNames[key] || '';
+  showMyName();
 }
 player.look = 'you';
+// each babysitter's name is typed in and saved only on this device
+const NAMES_KEY = 'happy-family-house-names', CAPTION = { you: 'Ponytail', you2: 'Short hair' };
+let myNames = {};
+try { myNames = JSON.parse(localStorage.getItem(NAMES_KEY) || '{}') || {}; } catch (e) {}
+let myLabel = null;
+const myName = () => myNames[player.look] || '';
+function showMyName() {
+  document.querySelectorAll('.char').forEach(b => (b.querySelector('.cn').textContent = myNames[b.dataset.k] || CAPTION[b.dataset.k]));
+  const par = player.g.parent;
+  if (myLabel) { myLabel.parent && myLabel.parent.remove(myLabel); myLabel = null; }
+  if (myName()) { myLabel = label(myName(), par); myLabel.scale.multiplyScalar(0.6); myLabel.visible = false; }
+}
+$('myName').addEventListener('input', () => {
+  myNames[player.look] = $('myName').value.trim().slice(0, 12);
+  try { localStorage.setItem(NAMES_KEY, JSON.stringify(myNames)); } catch (e) {}
+  showMyName();
+});
 function drawPortraits() {
   let r;
   try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return; }
@@ -782,7 +802,7 @@ function drawPortraits() {
     const sc = new THREE.Scene();
     sc.add(new THREE.HemisphereLight(0xffffff, 0xe6c3a0, 0.9));
     const l = new THREE.DirectionalLight(0xffffff, 0.6); l.position.set(2, 4, 5); sc.add(l);
-    const P = person(LOOK[b.dataset.k], sc); P.g.rotation.y = 0.35;
+    const P = person(LOOK[b.dataset.k], sc); P.g.rotation.y = b.dataset.k === 'you' ? 0.95 : 0.35;
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), y = P.top * 0.78;
     cam.position.set(0, y + 0.15, 3.1); cam.lookAt(0, y, 0);
     r.render(sc, cam);
@@ -795,7 +815,7 @@ let place = house;
 function enterPlace(pl, x, z, yaw) {
   for (const p of [house, hosp, park]) p.root.visible = p === pl;
   place = pl;
-  pl.root.add(player.g); pl.root.add(carrySprite); pl.root.add(arrow); pl.root.add(ring);
+  pl.root.add(player.g); pl.root.add(carrySprite); if (myLabel) pl.root.add(myLabel); pl.root.add(arrow); pl.root.add(ring);
   player.g.position.set(x, 0, z); player.yaw = yaw; camYaw = yaw; player.target = null; player.trail = [{ x, z }];
 }
 
@@ -961,7 +981,7 @@ function startStory() {
   setMomBelly(true);
   setStage('ready1');
   momBubbleShow('📦');
-  say('Hi! I\'m Mom, and this is Dad! 👋 We\'re having our very first baby! 👶 Can you help us get ready? First, build the crib! Walk into the big box.');
+  say(`Hi${myName() ? ' ' + myName() : ''}! I'm Mom, and this is Dad! 👋 We're having our very first baby! 👶 Can you help us get ready? First, build the crib! Walk into the big box.`);
   goal('Get ready for the first baby!');
   sfx('yay');
   saveGame('ch1');
@@ -1443,7 +1463,8 @@ function updatePlayer(dt) {
   }
   player.g.rotation.y = player.yaw;
   animateWalk(player.P, moving, dt, 2);
-  carrySprite.position.set(p.x, player.P.top + 0.55 + Math.sin(T * 5) * 0.05, p.z);
+  carrySprite.position.set(p.x, player.P.top + (myLabel ? 0.85 : 0.55) + Math.sin(T * 5) * 0.05, p.z);
+  if (myLabel) { myLabel.visible = true; myLabel.position.set(p.x, player.P.top + 0.25, p.z); }
   touchThings();
 }
 function touchThings() {
