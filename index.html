@@ -1307,7 +1307,14 @@ function touchThings() {
   // pick up by walking into things
   for (const id in place.st) {
     const s = place.st[id], it = itemAt(id);
-    if (it && player.carry !== it && boxDist(s.o, p.x, p.z) < 0.6) {
+    const near = it && player.carry !== it && boxDist(s.o, p.x, p.z) < 0.6;
+    // while babysitting, you can only pick up something a kid wants right now
+    if (near && !['ready2', 'h1', 'h3'].includes(stage) && !careList().some(k => k.need === it)) {
+      if (!s.saidNo) { s.saidNo = true; sfx('no'); say(`Nobody wants ${ITEMS[it]} right now. Look at the bubbles to see what they want! 💭`, '⭐'); }
+      continue;
+    }
+    if (s.saidNo && (!it || boxDist(s.o, p.x, p.z) > 1.2)) s.saidNo = false;
+    if (near) {
       setCarry(it); sfx('pick');
       burst(place.root, s.o.x, s.y - 0.4, s.o.z, '✨', 3);
       if (stage === 'ready2') say('You got an apple! 🍎 Bring it to Mom.', '⭐');
