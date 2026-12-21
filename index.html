@@ -37,6 +37,11 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-
 .card{max-width:560px}
 h1{font-size:clamp(38px,7vw,58px);line-height:1.05;margin:0 0 10px;color:var(--pinkd)}
 .sub{font-size:21px;margin:0 0 18px}
+.pickq{font-size:22px;font-weight:700;margin:4px 0 8px}
+.chars{display:flex;gap:18px;justify-content:center;margin:0 0 14px}
+.char{background:#fff;border:5px solid #fff;border-radius:22px;padding:4px 4px 6px;cursor:pointer;box-shadow:0 5px 0 rgba(59,39,72,.15);font:600 18px Fredoka,ui-rounded,system-ui,sans-serif;color:var(--ink)}
+.char img{width:120px;height:120px;display:block;border-radius:16px;background:#ffeef5}
+.char.on{border-color:var(--pink);transform:translateY(-3px)}
 .field{display:flex;align-items:center;gap:10px;justify-content:center;margin:0 auto 12px;max-width:420px;font-size:20px;font-weight:600}
 .field span{flex:none;width:150px;text-align:right}
 .field input{-webkit-user-select:text;user-select:text;flex:1;font:600 22px Fredoka,ui-rounded,system-ui,sans-serif;padding:9px 14px;border-radius:16px;border:3px solid #fff;color:var(--ink)}
@@ -84,6 +89,8 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
   <div class="card">
     <h1>Happy Family House</h1>
     <p class="sub">Meet a family who is having their very first baby! You're the babysitter. Help them get ready, and watch the kids grow up!</p>
+    <p class="pickq">Who do you want to be?</p>
+    <div class="chars"><button class="char" data-k="you"><img alt="Babysitter with a red ponytail">Ponytail</button><button class="char" data-k="you2"><img alt="Babysitter with long blond hair">Long hair</button></div>
     <label class="field"><span>First baby:</span><input id="n5" maxlength="12" value="Lily"></label>
     <label class="field"><span>Second baby:</span><input id="n3" maxlength="12" value="Rosie"></label>
     <button class="go" id="cont" hidden>Keep playing ▶</button>
@@ -305,6 +312,7 @@ const SKIN = '#f6d5bd', EYES = '#6a4226';
 const LOOK = {
   mom: { skin: SKIN, eyes: EYES, hair: '#5b3420', shirt: '#ff8fb1', pants: '#4a6fd6', shoes: '#ffffff', style: 'long', s: 0.72, head: 0.9 },
   dad: { skin: shade(SKIN, 0.96), eyes: EYES, hair: '#4a2a18', shirt: '#5fb87a', pants: '#3b4a6b', shoes: '#6b4a32', style: 'short', glasses: true, s: 0.8, head: 0.9 },
+  you2: { skin: SKIN, eyes: '#4f8a4a', hair: '#f0c36a', shirt: '#6fd08c', pants: '#8f6bd8', shoes: '#ffffff', style: 'long', s: 0.72, head: 0.95 },
   you: { skin: SKIN, eyes: '#3d7bb8', hair: '#a8552c', shirt: '#ffb627', pants: '#3a9cff', shoes: '#ff6f9f', style: 'pony', tie: '#ff6f9f', s: 0.72, head: 0.95 },
   k5: { skin: SKIN, eyes: EYES, hair: '#68391f', shirt: '#ff94c2', pants: '#ffe3ee', dress: true, shoes: '#b48cff', style: 'pigtails', tie: '#ffd23f', s: 0.56, head: 1.2 },
   k3: { skin: SKIN, eyes: EYES, hair: '#5e3520', shirt: '#c9a7ff', stripe: '#ffffff', pants: '#fff0b8', dress: true, shoes: '#ff6b6b', style: 'bun', s: 0.45, head: 1.32 },
@@ -753,6 +761,36 @@ let parkBundle = null;
 const player = { P: person(LOOK.you, house.root), yaw: Math.PI, carry: null, target: null, speed: 5, stuckT: 0, trail: [] };
 player.g = player.P.g;
 const carrySprite = sprite('🍎', 0.75, false, house.root); carrySprite.visible = false;
+// pick which babysitter you are
+const ME_KEY = 'happy-family-house-me';
+function setMe(key) {
+  if (!LOOK[key]) key = 'you';
+  try { localStorage.setItem(ME_KEY, key); } catch (e) {}
+  const old = player.g, par = old.parent;
+  if (player.look !== key) {
+    player.P = person(LOOK[key], par); player.P.g.position.copy(old.position); player.P.g.rotation.copy(old.rotation);
+    par.remove(old); player.g = player.P.g; player.look = key;
+  }
+  document.querySelectorAll('.char').forEach(b => b.classList.toggle('on', b.dataset.k === key));
+}
+player.look = 'you';
+function drawPortraits() {
+  let r;
+  try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return; }
+  r.setSize(240, 240);
+  document.querySelectorAll('.char').forEach(b => {
+    const sc = new THREE.Scene();
+    sc.add(new THREE.HemisphereLight(0xffffff, 0xe6c3a0, 0.9));
+    const l = new THREE.DirectionalLight(0xffffff, 0.6); l.position.set(2, 4, 5); sc.add(l);
+    const P = person(LOOK[b.dataset.k], sc); P.g.rotation.y = 0.35;
+    const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), y = P.top * 0.78;
+    cam.position.set(0, y + 0.15, 3.1); cam.lookAt(0, y, 0);
+    r.render(sc, cam);
+    b.querySelector('img').src = r.domElement.toDataURL();
+  });
+  r.dispose(); try { r.forceContextLoss(); } catch (e) {}
+}
+document.querySelectorAll('.char').forEach(b => b.addEventListener('click', () => { setMe(b.dataset.k); sfx('pick'); }));
 let place = house;
 function enterPlace(pl, x, z, yaw) {
   for (const p of [house, hosp, park]) p.root.visible = p === pl;
@@ -1822,6 +1860,8 @@ const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => stage === 'care2' && baby ? { stage: 'care2', n5: kids[0].name, n3: kids[1].name, baby: baby.name, girl: baby.girl, hearts } : { stage: 'start' });
 function boot(d) {
   enterPlace(house, 2, 5.5, Math.PI);
+  let me = 'you'; try { me = localStorage.getItem(ME_KEY) || 'you'; } catch (e) {}
+  setMe(me); drawPortraits();
   momSitSofa();
   if (d && d.stage === 'care2') restoreHome(d);
   else if (location.hash === '#park' || location.hash === '#evening') continueGame({ v: 1, cp: location.hash === '#park' ? 'park' : 'night2', n5: 'Lily', n3: 'Rosie', hearts: 0, days: 1 });
