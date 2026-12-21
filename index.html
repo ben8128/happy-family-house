@@ -40,6 +40,7 @@ h1{font-size:clamp(38px,7vw,58px);line-height:1.05;margin:0 0 10px;color:var(--p
 .pickq{font-size:22px;font-weight:700;margin:4px 0 8px}
 .chars{display:flex;gap:18px;justify-content:center;margin:0 0 14px}
 .char{background:#fff;border:5px solid #fff;border-radius:22px;padding:4px 4px 6px;cursor:pointer;box-shadow:0 5px 0 rgba(59,39,72,.15);font:600 18px Fredoka,ui-rounded,system-ui,sans-serif;color:var(--ink)}
+.cn{display:block;min-height:1.3em}
 .char img{width:120px;height:120px;display:block;border-radius:16px;background:#ffeef5}
 .char.on{border-color:var(--pink);transform:translateY(-3px)}
 .field{display:flex;align-items:center;gap:10px;justify-content:center;margin:0 auto 12px;max-width:420px;font-size:20px;font-weight:600}
@@ -90,7 +91,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
     <h1>Happy Family House</h1>
     <p class="sub">Meet a family who is having their very first baby! You're the babysitter. Help them get ready, and watch the kids grow up!</p>
     <p class="pickq">Who do you want to be?</p>
-    <div class="chars"><button class="char" data-k="you"><img alt="Babysitter girl with a brown ponytail"><span class="cn">Ponytail</span></button><button class="char" data-k="you2"><img alt="Babysitter boy with short golden-brown hair"><span class="cn">Short hair</span></button></div>
+    <div class="chars"><button class="char" data-k="you"><img alt="Babysitter girl with a brown ponytail"><span class="cn"></span></button><button class="char" data-k="you2"><img alt="Babysitter boy with short golden-brown hair"><span class="cn"></span></button></div>
     <label class="field"><span>Your name:</span><input id="myName" maxlength="12" placeholder="Type your name" autocomplete="off"></label>
     <label class="field"><span>First baby:</span><input id="n5" maxlength="12" value="Lily"></label>
     <label class="field"><span>Second baby:</span><input id="n3" maxlength="12" value="Rosie"></label>
@@ -778,7 +779,7 @@ function setMe(key) {
 }
 player.look = 'you';
 // each babysitter's name is typed in and saved only on this device
-const NAMES_KEY = 'happy-family-house-names', CAPTION = { you: 'Ponytail', you2: 'Short hair' };
+const NAMES_KEY = 'happy-family-house-names', CAPTION = { you: '', you2: '' };
 let myNames = {};
 try { myNames = JSON.parse(localStorage.getItem(NAMES_KEY) || '{}') || {}; } catch (e) {}
 let myLabel = null;
@@ -802,7 +803,7 @@ function drawPortraits() {
     const sc = new THREE.Scene();
     sc.add(new THREE.HemisphereLight(0xffffff, 0xe6c3a0, 0.9));
     const l = new THREE.DirectionalLight(0xffffff, 0.6); l.position.set(2, 4, 5); sc.add(l);
-    const P = person(LOOK[b.dataset.k], sc); P.g.rotation.y = b.dataset.k === 'you' ? 0.95 : 0.35;
+    const P = person(LOOK[b.dataset.k], sc); P.g.rotation.y = b.dataset.k === 'you' ? 1.35 : 0.35;
     const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50), y = P.top * 0.78;
     cam.position.set(0, y + 0.15, 3.1); cam.lookAt(0, y, 0);
     r.render(sc, cam);
