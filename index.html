@@ -48,6 +48,8 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-
 .place{background:#fff;border:3px solid #ffb3cf;border-radius:18px;padding:10px 6px;font:700 18px Fredoka,ui-rounded,system-ui,sans-serif;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 rgba(59,39,72,.15);min-height:44px}
 .place span{display:block;font-size:44px;line-height:1.2}
 .place:active{transform:translateY(2px)}
+.place.on{background:#d9ffd9;border-color:#3cb371;box-shadow:0 0 14px 3px #6fe36f}
+.go:disabled{opacity:.45}
 .card{max-width:560px}
 h1{font-size:clamp(38px,7vw,58px);line-height:1.05;margin:0 0 10px;color:var(--pinkd)}
 .sub{font-size:21px;margin:0 0 18px}
@@ -120,6 +122,14 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
     <textarea id="codeOut" readonly rows="4"></textarea>
     <button class="go" id="codeCopy">Copy code 📋</button>
     <button class="go alt" id="codeClose">Back to the game</button>
+  </div>
+</div>
+<div id="build" class="screen" hidden>
+  <div class="card">
+    <h1 id="buildTitle">🎉</h1>
+    <p class="sub">Which new places should we build? Pick up to 3! 🔨</p>
+    <div id="buildList" class="places"></div>
+    <button class="go" id="buildGo" disabled>Build them! 🔨</button>
   </div>
 </div>
 <div id="choose" class="screen" hidden>
@@ -632,20 +642,18 @@ const PD_IN = { x: -25.6, z: -2 }, PD_OUT = { x: -22.4, z: -2 }, KM1 = { x: -15,
 }
 // cartoons on the TV
 function drawTV(t) {
-  const x = tvCanvas.getContext('2d'), W = 256, Hh = 144;
-  x.fillStyle = '#7fd3ff'; x.fillRect(0, 0, W, Hh);
-  x.fillStyle = '#7bd36b'; x.fillRect(0, 104, W, 40);
-  x.fillStyle = '#ffd23f'; x.beginPath(); x.arc(220, 30, 16, 0, 7); x.fill();
-  for (let i = 0; i < 3; i++) { const cx = ((t * 18 + i * 100) % 300) - 30; x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, 28 + i * 8, 12, 0, 7); x.arc(cx + 14, 24 + i * 8, 14, 0, 7); x.arc(cx + 28, 28 + i * 8, 11, 0, 7); x.fill(); }
-  const bx = 128 + Math.sin(t * 1.3) * 80, by = 104 - Math.abs(Math.sin(t * 3)) * 50;
-  if (tvShow === 1) { x.fillStyle = '#ff9b3d'; for (let i = -1; i <= 1; i++) { x.beginPath(); x.moveTo(bx + i * 12 - 6, by - 32); x.lineTo(bx + i * 12, by - 46); x.lineTo(bx + i * 12 + 6, by - 32); x.fill(); } }
-  else if (tvShow === 0) { x.fillStyle = '#ffd23f'; x.beginPath(); x.moveTo(bx - 5, by - 34); x.lineTo(bx, by - 54); x.lineTo(bx + 5, by - 34); x.fill(); }
-  if (tvShow === 2) { x.fillStyle = '#a0703c'; x.beginPath(); x.ellipse(bx - 20, by - 26, 7, 13, 0.4, 0, 7); x.ellipse(bx + 20, by - 26, 7, 13, -0.4, 0, 7); x.fill(); }
-  x.fillStyle = tvShow === 1 ? '#5fc45a' : tvShow === 2 ? '#d9a66b' : '#ff6f9f'; x.beginPath(); x.ellipse(bx, by - 18, 20, 18, 0, 0, 7); x.fill();
-  x.fillStyle = '#fff'; x.beginPath(); x.arc(bx - 7, by - 22, 5, 0, 7); x.arc(bx + 7, by - 22, 5, 0, 7); x.fill();
-  x.fillStyle = '#2b2140'; x.beginPath(); x.arc(bx - 7, by - 21, 2.5, 0, 7); x.arc(bx + 7, by - 21, 2.5, 0, 7); x.fill();
-  x.strokeStyle = '#2b2140'; x.lineWidth = 2; x.beginPath(); x.arc(bx, by - 14, 6, 0.2, Math.PI - 0.2); x.stroke();
-  for (let i = 0; i < 5; i++) { x.fillStyle = ['#ff6fa5', '#ffd23f', '#b48cff', '#ff8a5c', '#ffffff'][i]; x.beginPath(); x.arc(20 + i * 52, 116 + Math.sin(t * 2 + i) * 2, 5, 0, 7); x.fill(); }
+  const x = tvCanvas.getContext('2d'), W = 256, Hh = 144, sh = Math.max(0, tvShow);
+  // each show has its own colors and its own big character
+  const sky = ['#ffc8ec', '#9be7a0', '#ffe27a'][sh], ground = ['#b48cff', '#3f9a4a', '#ff9f5a'][sh];
+  x.fillStyle = sky; x.fillRect(0, 0, W, Hh);
+  x.fillStyle = ground; x.fillRect(0, 108, W, 36);
+  x.font = '22px serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  const deco = [['🌈', '⭐', '💖'], ['🌴', '🌋', '🥚'], ['🦴', '🎾', '🏠']][sh];
+  for (let i = 0; i < 3; i++) x.fillText(deco[i], ((t * 20 + i * 95) % 300) - 20, 22 + (i % 2) * 14);
+  const bx = 128 + Math.sin(t * 1.3) * 70, by = 86 - Math.abs(Math.sin(t * 3)) * 30;
+  x.font = '64px serif'; x.fillText(SHOWS[sh].e, bx, by);
+  x.fillStyle = 'rgba(255,255,255,.85)'; x.fillRect(4, 116, 92, 24); x.fillStyle = '#2b2140'; x.font = 'bold 15px sans-serif';
+  x.fillText(['Unicorns!', 'Dinos!', 'Puppies!'][sh], 50, 129);
   tvTex.needsUpdate = true;
 }
 let tvOn = false, tvShow = -1;
@@ -877,7 +885,19 @@ function parents(pl, x, z, ry) {
   const d = person(LOOK.dad, pl.root); d.g.position.set(x + 1.3, 0, z + 0.2); d.g.rotation.y = ry;
   return [m, d];
 }
-function newPlace(key, cfg) { NEWP[key] = cfg; cfg.pl.wander = cfg.wander; return cfg; }
+function newPlace(key, cfg) {
+  NEWP[key] = cfg; cfg.pl.wander = cfg.wander;
+  // new things this place adds: their pictures, which can be held, which are followed to
+  if (cfg.emo) Object.assign(ITEMS, cfg.emo);
+  for (const it of Object.values(cfg.items)) if (!HOLDABLE.includes(it)) HOLDABLE.push(it);
+  for (const a in cfg.acts) if (!LEAD.includes(a)) LEAD.push(a);
+  return cfg;
+}
+// a quick outdoor or indoor place with a few props
+function quickPlace(o) {
+  const pl = makePlace(o.w || 30, o.d || 22, o.floor, o.wall, o.wallH || 1.1);
+  return pl;
+}
 // the beach
 {
   const pl = makePlace(34, 24, '#f3dca0', '#bfe6ff', 0.6), R = pl.root;
@@ -982,6 +1002,155 @@ function newPlace(key, cfg) { NEWP[key] = cfg; cfg.pl.wander = cfg.wander; retur
     needs: ['cake', 'dance', 'present', 'balloon', 'hug'], items: { presents: 'present', balloonbunch: 'balloon' },
     acts: { cake: { area: { x: 0, z: -3.4 }, r: 3, spots: [{ x: -1, z: -4.2, ry: Math.PI }, { x: 1, z: -4.2, ry: Math.PI }], jump: true, fx: ['🎂', '🎉', '🥳'], msg: 'is having birthday cake! 🎂', want: 'have birthday cake! 🎂' },
       dance: { area: { x: -8, z: 3 }, r: 3, spots: [{ x: -9, z: 3, ry: 0 }, { x: -7, z: 3, ry: 0 }], dance: true, fx: ['🎶', '🎵', '🎈'], msg: 'is dancing at the party! 💃', want: 'dance! 💃' } } });
+}
+// ----- more places to build -----
+// the farm
+{
+  const pl = quickPlace({ floor: '#9ad36e', wall: '#b07a45' }), R = pl.root;
+  const barn = grp(-8, 0, -8, R); box(6, 3.2, 3.5, '#d94a3a', 0, 1.6, 0, barn); const rf = mesh(new THREE.ConeGeometry(4.4, 1.8, 4), '#8b2e24', 0, 4.1, 0, barn); rf.rotation.y = Math.PI / 4; rf.scale.z = 0.62; box(1.8, 2.2, 0.1, '#ffffff', 0, 1.1, 1.8, barn);
+  station(pl, 'milk', obst(pl, -8, -8, 6, 3.5), 4.8);
+  for (const [px, pz, pw, pd] of [[6, -3.5, 8, 0.15], [2, -6.5, 0.15, 6], [10, -6.5, 0.15, 6]]) box(pw, 0.9, pd, '#f4f1ea', px, 0.45, pz, R);
+  obst(pl, 6, -6.5, 8, 6);
+  pl.animals = [['🐄', 4, -6, 1.6], ['🐷', 7, -5, 1.1], ['🐑', 8.5, -7.5, 1.2]].map(([e, x, z, sz]) => { const a = sprite(e, sz, false, R); a.position.set(x, sz * 0.5, z); a.bx = x; return a; });
+  const coop = grp(-11, 0, 3, R); box(2, 1.4, 1.6, '#ffd166', 0, 0.7, 0, coop); mesh(new THREE.ConeGeometry(1.6, 0.8, 4), '#d94a3a', 0, 1.8, 0, coop).rotation.y = Math.PI / 4;
+  const ch = sprite('🐔', 0.8, false, R); ch.position.set(-9.5, 0.4, 4); pl.chick = ch;
+  station(pl, 'coop', obst(pl, -11, 3, 2, 1.6), 2.6);
+  const tr = grp(8, 0, 4, R, -0.4); box(2.2, 1, 1.4, '#3fa34d', 0, 0.9, 0, tr); box(1, 1, 1.2, '#3fa34d', -0.5, 1.8, 0, tr); for (const [x, r] of [[-0.6, 0.6], [0.8, 0.4]]) for (const z of [-0.8, 0.8]) { const w = mesh(new THREE.CylinderGeometry(r, r, 0.3, 16), '#333333', x, r, z, tr); w.rotation.x = Math.PI / 2; }
+  obst(pl, 8, 4, 2.6, 2);
+  pl.ma = parents(pl, -2, 8, Math.PI);
+  newPlace('farm', { pl, title: 'Farm day 🐄', label: '🐄 Farm', emoji: '🐄', bg: '#9ad36e', trip: 'Driving to the farm…', wander: { x1: -9, x2: 12, z1: -2, z2: 9 },
+    emo: { pet: '🐄', tractor: '🚜', egg: '🥚', milk: '🥛' },
+    hi: () => `Moo! Welcome to the farm! 🐄 Pet the animals, ride the tractor, and find eggs with ${kids[0].name} and ${kids[1].name}!`,
+    needs: ['pet', 'pet', 'tractor', 'egg', 'milk', 'hug'], items: { coop: 'egg', milk: 'milk' },
+    acts: { pet: { area: { x: 5, z: -2.2 }, r: 3, spots: [{ x: 4, z: -2.9, ry: Math.PI }, { x: 7, z: -2.9, ry: Math.PI }], arms: true, fx: ['🐄', '🐷', '💗'], msg: 'is petting the animals! 🐄', want: 'pet the animals! 🐄' },
+      tractor: { area: { x: 8, z: 6 }, r: 3, spots: [{ x: 7, z: 5.6, ry: Math.PI }, { x: 9, z: 5.6, ry: Math.PI }], jump: true, fx: ['🚜', '🎉'], msg: 'is riding the tractor! 🚜', want: 'ride the tractor! 🚜' } } });
+}
+// the snowy hill
+{
+  const pl = quickPlace({ floor: '#f4f8ff', wall: '#dbe8f5' }), R = pl.root;
+  const hill = mesh(new THREE.SphereGeometry(7, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2), '#ffffff', 0, -2.5, -9, R); hill.scale.y = 0.7; obst(pl, 0, -9, 12, 5);
+  for (const [x, z] of [[-12, -8], [-13, 2], [12, -7], [13, 3], [-6, -10], [7, -10]]) { const t = grp(x, 0, z, R); cyl(0.2, 0.25, 0.8, '#8b5a2b', 0, 0.4, 0, t); mesh(new THREE.ConeGeometry(1.1, 2.4, 10), '#2f7d4a', 0, 2, 0, t); mesh(new THREE.ConeGeometry(0.8, 0.6, 10), '#ffffff', 0, 3.1, 0, t); obst(pl, x, z, 1, 1); }
+  pl.snowman = grp(-7, 0, 2, R); pl.snowman.scale.setScalar(0.01); ball(0.7, '#ffffff', 0, 0.6, 0, pl.snowman); ball(0.5, '#ffffff', 0, 1.55, 0, pl.snowman); ball(0.35, '#ffffff', 0, 2.25, 0, pl.snowman); mesh(new THREE.ConeGeometry(0.07, 0.35, 8), '#ff8a3d', 0, 2.25, 0.4, pl.snowman).rotation.x = Math.PI / 2;
+  const cs = grp(11, 0, 4, R, -Math.PI / 2); box(2.4, 1, 1, '#c58a4e', 0, 0.5, 0, cs); box(2.5, 0.1, 1.1, '#ffffff', 0, 1.05, 0, cs); for (let i = 0; i < 3; i++) cyl(0.15, 0.12, 0.3, '#ffffff', -0.7 + i * 0.7, 1.25, 0, cs);
+  station(pl, 'cocoa', obst(pl, 11, 4, 1, 2.4), 2.4);
+  const mb = grp(-11, 0, 6, R); cyl(0.6, 0.5, 0.6, '#d4a373', 0, 0.3, 0, mb); for (const [c, x] of [['#ff6b6b', -0.2], ['#5cb6ff', 0.2]]) ball(0.2, c, x, 0.7, 0, mb);
+  station(pl, 'mittens', obst(pl, -11, 6, 1.2, 1.2), 2);
+  pl.ma = parents(pl, 3, 8, Math.PI);
+  newPlace('snow', { pl, title: 'Snow day ⛄', label: '⛄ Snowy hill', emoji: '⛄', bg: '#dbe8f5', trip: 'Driving to the snowy hill…', wander: { x1: -10, x2: 10, z1: -3, z2: 9 },
+    emo: { snowman: '⛄', sled: '🛷', cocoa: '☕', mittens: '🧤' },
+    hi: () => `Brrr, it's snowy! ⛄ Build a snowman, go sledding, and drink hot cocoa with ${kids[0].name} and ${kids[1].name}!`,
+    needs: ['snowman', 'sled', 'sled', 'cocoa', 'mittens', 'hug'], items: { cocoa: 'cocoa', mittens: 'mittens' },
+    acts: { snowman: { area: { x: -7, z: 3.5 }, r: 3, spots: [{ x: -8.2, z: 2.6, ry: Math.PI / 2 }, { x: -5.8, z: 2.6, ry: -Math.PI / 2 }], arms: true, fx: ['⛄', '❄️'], msg: 'is building a snowman! ⛄', want: 'build a snowman! ⛄', tick: () => pl.snowman.scale.setScalar(Math.min(1, pl.snowman.scale.x + 0.002)) },
+      sled: { area: { x: 0, z: -3 }, r: 3.5, spots: [{ x: -1.5, z: -3.6, ry: Math.PI }, { x: 1.5, z: -3.6, ry: Math.PI }], jump: true, fx: ['🛷', '❄️', '🎉'], msg: 'is sledding down the hill! Wheee! 🛷', want: 'go sledding! 🛷' } },
+    enter: () => pl.snowman.scale.setScalar(0.01) });
+}
+// the toy store
+{
+  const pl = quickPlace({ w: 26, d: 18, floor: '#fff6d6', wall: '#ffd0e4', wallH: 4 }), R = pl.root;
+  const shelf = (x, z, ry, toys, id, item) => { const g = grp(x, 0, z, R, ry); box(4, 2.4, 0.8, '#ffffff', 0, 1.2, 0, g); for (let r = 0; r < 3; r++) for (let i = 0; i < 4; i++) { const t = sprite(toys[(i + r) % toys.length], 0.55, false, g); t.position.set(-1.4 + i * 0.95, 0.55 + r * 0.75, 0.45); } if (id) station(pl, id, obst(pl, x, z, ry ? 0.8 : 4, ry ? 4 : 0.8), 3); else obst(pl, x, z, ry ? 0.8 : 4, ry ? 4 : 0.8); };
+  shelf(-6, -8, 0, ['🤖', '🦖', '🪀'], 'robots', 'robot'); shelf(0, -8, 0, ['🧸', '🐰', '🦄'], null); shelf(6, -8, 0, ['🏎️', '🚂', '✈️'], 'cars', 'toycar'); shelf(-12, 0, Math.PI / 2, ['🪁', '⚽', '🎲'], null);
+  const tt = grp(0, 0, 2, R); box(4, 0.8, 2.4, '#5cb6ff', 0, 0.4, 0, tt); box(3.4, 0.05, 1.8, '#6fd08c', 0, 0.82, 0, tt); pl.train = sprite('🚂', 0.6, false, R); obst(pl, 0, 2, 4, 2.4);
+  box(2, 1.1, 1, '#ffd166', 10, 0.55, 5, R); obst(pl, 10, 5, 2, 1); const tc = person({ ...LOOK.teacher, shirt: '#ff94c2', style: 'short', glasses: false }, R); tc.g.position.set(10, 0, 6.1); tc.g.rotation.y = Math.PI;
+  pl.ma = parents(pl, -8, 6, Math.PI / 2);
+  newPlace('toys', { pl, title: 'Toy store 🧸', label: '🧸 Toy store', emoji: '🧸', bg: '#ffd0e4', trip: 'Driving to the toy store…', wander: { x1: -9, x2: 8, z1: -5, z2: 7 },
+    emo: { trains: '🚂', robot: '🤖', toycar: '🏎️' },
+    hi: () => `Wow, the toy store! 🧸 ${kids[0].name} and ${kids[1].name} can each pick a toy and play with the train table!`,
+    needs: ['trains', 'trains', 'robot', 'toycar', 'hug'], items: { robots: 'robot', cars: 'toycar' },
+    acts: { trains: { area: { x: 0, z: 4.5 }, r: 3, spots: [{ x: -1, z: 3.7, ry: Math.PI }, { x: 1, z: 3.7, ry: Math.PI }], arms: true, fx: ['🚂', '🎉'], msg: 'is playing with the trains! 🚂', want: 'play with the trains! 🚂' } } });
+}
+// the aquarium
+{
+  const pl = quickPlace({ w: 28, d: 20, floor: '#1f3a5f', wall: '#2c5a8a', wallH: 4 }), R = pl.root;
+  pl.fish = [];
+  for (const x of [-8, 0, 8]) { box(6, 3, 0.5, '#4fc3f7', x, 1.8, -9.3, R).material.transparent = true; box(6.4, 0.3, 0.7, '#ffffff', x, 0.15, -9.3, R); obst(pl, x, -9.3, 6.4, 0.8); for (let i = 0; i < 3; i++) { const f = sprite(pick(['🐠', '🐟', '🐡', '🦈', '🐙', '🐢']), 0.8, false, R); f.position.set(x, 1 + i * 0.8, -9); f.bx = x; f.ph = rand(0, 6); pl.fish.push(f); } }
+  const tp = grp(-6, 0, 3, R); cyl(2, 2, 0.8, '#ffffff', 0, 0.4, 0, tp); cyl(1.8, 1.8, 0.05, '#4fc3f7', 0, 0.82, 0, tp); for (const e of ['⭐', '🐚', '🦀']) { const s2 = sprite(e, 0.5, false, tp); s2.position.set(rand(-1, 1), 1, rand(-1, 1)); }
+  obst(pl, -6, 3, 4, 4);
+  const sn = grp(10, 0, 3, R, -Math.PI / 2); box(2.4, 1, 1, '#ffffff', 0, 0.5, 0, sn); box(2.5, 0.1, 1.1, '#ffb627', 0, 1.05, 0, sn);
+  station(pl, 'pretzels', obst(pl, 10, 3, 1, 2.4), 2.4);
+  const gs = grp(10, 0, -3, R, -Math.PI / 2); box(2.4, 1.4, 1, '#b48cff', 0, 0.7, 0, gs); for (let i = 0; i < 3; i++) { const s2 = sprite('🐬', 0.5, false, gs); s2.position.set(-0.7 + i * 0.7, 1.7, 0); }
+  station(pl, 'gifts', obst(pl, 10, -3, 1, 2.4), 2.6);
+  pl.ma = parents(pl, 2, 7, Math.PI);
+  newPlace('aquarium', { pl, title: 'Aquarium day 🐠', label: '🐠 Aquarium', emoji: '🐠', bg: '#4fc3f7', trip: 'Driving to the aquarium…', wander: { x1: -3, x2: 8, z1: -6, z2: 8 },
+    emo: { fish: '🐠', touch: '⭐', pretzel: '🥨', plushie: '🐬' },
+    hi: () => `Welcome to the aquarium! 🐠 Look at the fish, touch a sea star, and get a dolphin toy with ${kids[0].name} and ${kids[1].name}!`,
+    needs: ['fish', 'fish', 'touch', 'pretzel', 'plushie', 'hug'], items: { pretzels: 'pretzel', gifts: 'plushie' },
+    acts: { fish: { area: { x: 0, z: -6.5 }, r: 3.5, spots: [{ x: -1, z: -7.8, ry: Math.PI }, { x: 1, z: -7.8, ry: Math.PI }], jump: true, fx: ['🐠', '🦈', '😮'], msg: 'is looking at the fish! 🐠', want: 'see the fish! 🐠' },
+      touch: { area: { x: -6, z: 6 }, r: 3, spots: [{ x: -7, z: 5.3, ry: Math.PI }, { x: -5, z: 5.3, ry: Math.PI }], arms: true, fx: ['⭐', '🐚', '🦀'], msg: 'is touching a sea star! ⭐', want: 'touch a sea star! ⭐' } } });
+}
+// the fun fair
+{
+  const pl = quickPlace({ w: 32, d: 24, floor: '#8fd16a', wall: '#ffffff' }), R = pl.root;
+  pl.wheel = grp(-7, 4.2, -9, R); const rim = mesh(new THREE.TorusGeometry(3.4, 0.12, 8, 40), '#ff6b6b', 0, 0, 0, pl.wheel); for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; const sp = box(0.08, 3.4, 0.08, '#ffffff', Math.sin(a) * 1.7, Math.cos(a) * 1.7, 0, pl.wheel); sp.rotation.z = -a; ball(0.4, ['#ffd23f', '#5cb6ff', '#b48cff', '#6fd08c'][i % 4], Math.sin(a) * 3.4, Math.cos(a) * 3.4, 0.3, pl.wheel); }
+  for (const sx of [-1.5, 1.5]) { const l = cyl(0.12, 0.12, 4.6, '#c0c8d0', -7 + sx * 0.7, 2.1, -9.4, R); l.rotation.z = sx * 0.3; } obst(pl, -7, -9, 4, 1.5);
+  pl.merry = grp(7, 0, -6, R); cyl(2.6, 2.6, 0.3, '#ffd23f', 0, 0.4, 0, pl.merry); cyl(0.15, 0.15, 3, '#ffffff', 0, 1.8, 0, pl.merry); mesh(new THREE.ConeGeometry(2.8, 1, 16), '#ff94c2', 0, 3.5, 0, pl.merry); for (let i = 0; i < 4; i++) { const h = sprite('🐴', 0.9, false, pl.merry); h.position.set(Math.sin(i * 1.57) * 1.8, 1.2, Math.cos(i * 1.57) * 1.8); }
+  obst(pl, 7, -6, 5.4, 5.4);
+  const cc = grp(-11, 0, 5, R); box(1.6, 1, 1.2, '#ff94c2', 0, 0.5, 0, cc); for (let i = 0; i < 3; i++) ball(0.3, '#ffc0e0', -0.5 + i * 0.5, 1.4, 0, cc);
+  station(pl, 'candy', obst(pl, -11, 5, 1.6, 1.2), 2.2);
+  const bc = grp(11, 0, 5, R); cyl(0.05, 0.05, 1.2, '#9aa7b5', 0, 0.6, 0, bc); ['#ff6b6b', '#ffd23f', '#5cb6ff'].forEach((c, i) => ball(0.35, c, Math.cos(i * 2) * 0.4, 2.2 + (i % 2) * 0.3, Math.sin(i * 2) * 0.4, bc));
+  station(pl, 'fairballoons', obst(pl, 11, 5, 0.8, 0.8), 3);
+  pl.ma = parents(pl, 0, 8, Math.PI);
+  newPlace('fair', { pl, title: 'Fun fair 🎡', label: '🎡 Fun fair', emoji: '🎡', bg: '#ffd23f', trip: 'Going to the fun fair…', wander: { x1: -10, x2: 10, z1: -2, z2: 9 },
+    emo: { wheel: '🎡', merry: '🎠', candy: '🍭' },
+    hi: () => `The fun fair! 🎡 Ride the big wheel and the merry-go-round, and get treats with ${kids[0].name} and ${kids[1].name}!`,
+    needs: ['wheel', 'merry', 'merry', 'candy', 'balloon', 'hug'], items: { candy: 'candy', fairballoons: 'balloon' },
+    acts: { wheel: { area: { x: -7, z: -5.5 }, r: 3.5, spots: [{ x: -8, z: -6.3, ry: Math.PI }, { x: -6, z: -6.3, ry: Math.PI }], jump: true, fx: ['🎡', '🎉', '😄'], msg: 'is riding the big wheel! 🎡', want: 'ride the big wheel! 🎡' },
+      merry: { area: { x: 7, z: -1.5 }, r: 3.5, spots: [{ x: 6, z: -2.4, ry: Math.PI }, { x: 8, z: -2.4, ry: Math.PI }], dance: true, fx: ['🎠', '🎶'], msg: 'is on the merry-go-round! 🎠', want: 'ride the merry-go-round! 🎠' } } });
+}
+// camping
+{
+  const pl = quickPlace({ w: 30, d: 22, floor: '#6fae5a', wall: '#3f6f3a' }), R = pl.root;
+  box(30, 0.05, 5, '#4fa3d9', 0, 0.03, -8.5, R).castShadow = false; obst(pl, 0, -8.5, 30, 5);
+  for (const [x, c] of [[-6, '#ff8a3d'], [6, '#5cb6ff']]) { const t = mesh(new THREE.ConeGeometry(2.2, 2.6, 4), c, x, 1.3, -2.5, R); t.rotation.y = Math.PI / 4; obst(pl, x, -2.5, 3, 3); }
+  pl.fire = grp(0, 0, 3, R); for (let i = 0; i < 5; i++) { const l = cyl(0.1, 0.1, 1.2, '#8b5a2b', 0, 0.15, 0, pl.fire); l.rotation.z = Math.PI / 2; l.rotation.y = i * 1.26; }
+  pl.flame = mesh(new THREE.ConeGeometry(0.45, 1.1, 10), '#ffb627', 0, 0.7, 0, pl.fire); pl.flame.material.emissive = new THREE.Color('#ff6b00');
+  for (let i = 0; i < 6; i++) box(0.7, 0.35, 0.35, '#9aa7b5', Math.cos(i) * 1.1, 0.17, 3 + Math.sin(i) * 1.1, R); obst(pl, 0, 3, 1.6, 1.6);
+  for (const [x, z] of [[-13, -2], [13, -3], [-12, 7], [12, 8], [-2, -5.5], [3, -5.5]]) { const t = grp(x, 0, z, R); cyl(0.25, 0.3, 1, '#8b5a2b', 0, 0.5, 0, t); mesh(new THREE.ConeGeometry(1.3, 3, 10), '#2f7d4a', 0, 2.4, 0, t); obst(pl, x, z, 1, 1); }
+  const bx = grp(10, 0, 4, R); box(1.4, 0.8, 0.9, '#c58a4e', 0, 0.4, 0, bx); station(pl, 'lights', obst(pl, 10, 4, 1.4, 0.9), 1.8);
+  const gr = grp(-10, 0, 4, R); box(1.4, 0.9, 1, '#333333', 0, 0.45, 0, gr); box(1.5, 0.1, 1.1, '#9aa7b5', 0, 0.95, 0, gr); station(pl, 'grill', obst(pl, -10, 4, 1.4, 1), 2);
+  pl.ma = parents(pl, 3, 8, Math.PI);
+  newPlace('camp', { pl, title: 'Camping trip ⛺', label: '⛺ Camping', emoji: '⛺', bg: '#3f6f3a', trip: 'Driving to the campsite…', wander: { x1: -9, x2: 9, z1: 0, z2: 9 },
+    emo: { smores: '🔥', stars: '✨', flashlight: '🔦', hotdog: '🌭' },
+    hi: () => `We're camping! ⛺ Make s'mores at the campfire, look at the stars, and get flashlights with ${kids[0].name} and ${kids[1].name}!`,
+    needs: ['smores', 'smores', 'stars', 'flashlight', 'hotdog', 'hug'], items: { lights: 'flashlight', grill: 'hotdog' },
+    acts: { smores: { area: { x: 0, z: 5 }, r: 3, spots: [{ x: -1.6, z: 4.4, ry: Math.PI * 0.8 }, { x: 1.6, z: 4.4, ry: -Math.PI * 0.8 }], seat: 0.4, arms: true, fx: ['🔥', '😋', '🍫'], msg: "is making s'mores! 🔥", want: "make s'mores! 🔥" },
+      stars: { area: { x: 0, z: -4.5 }, r: 3.5, spots: [{ x: -1, z: -5.4, ry: Math.PI }, { x: 1, z: -5.4, ry: Math.PI }], seat: 0.05, fx: ['✨', '⭐', '🌙'], msg: 'is looking at the stars! ✨', want: 'look at the stars! ✨' } } });
+}
+// the dino museum
+{
+  const pl = quickPlace({ w: 30, d: 22, floor: '#e8dcc8', wall: '#cdbf9f', wallH: 4.5 }), R = pl.root;
+  const sk = grp(-5, 0, -6, R); box(5, 0.5, 2.4, '#8b6b4a', 0, 0.25, 0, sk); for (let i = 0; i < 7; i++) { const r = cyl(0.08, 0.08, 1.6 - Math.abs(i - 3) * 0.2, '#fffdf5', -1.8 + i * 0.6, 2.2, 0, sk); r.rotation.x = Math.PI / 2; }
+  cyl(0.15, 0.15, 4.4, '#fffdf5', 0, 2.2, 0, sk).rotation.z = Math.PI / 2; ball(0.5, '#fffdf5', 2.5, 2.8, 0, sk).scale.set(1.5, 0.8, 0.8); for (const x of [-1.2, 1.2]) cyl(0.1, 0.1, 1.9, '#fffdf5', x, 1.2, 0, sk);
+  obst(pl, -5, -6, 5, 2.4);
+  pl.trex = sprite('🦖', 3.2, false, R); pl.trex.position.set(7, 1.8, -7.5); box(4, 0.4, 3, '#8b6b4a', 7, 0.2, -7.5, R); obst(pl, 7, -7.5, 4, 3);
+  const pit = grp(-8, 0, 4, R); box(4, 0.3, 3, '#e3c27a', 0, 0.15, 0, pit); for (const [x, z] of [[-1, 0.5], [0.8, -0.6]]) { const bo = sprite('🦴', 0.6, false, pit); bo.position.set(x, 0.5, z); } obst(pl, -8, 4, 4, 3);
+  const gs = grp(11, 0, 3, R, -Math.PI / 2); box(2.6, 1.2, 1, '#6fd08c', 0, 0.6, 0, gs); for (let i = 0; i < 3; i++) { const t = sprite('🦕', 0.5, false, gs); t.position.set(-0.8 + i * 0.8, 1.5, 0); }
+  station(pl, 'dinoshop', obst(pl, 11, 3, 1, 2.6), 2.4);
+  const mp = grp(11, 0, -2, R, -Math.PI / 2); box(1.6, 1.3, 0.6, '#ffffff', 0, 0.65, 0, mp); station(pl, 'maps', obst(pl, 11, -2, 0.6, 1.6), 2);
+  pl.ma = parents(pl, 2, 7, Math.PI);
+  newPlace('museum', { pl, title: 'Dino museum 🦕', label: '🦕 Dino museum', emoji: '🦕', bg: '#cdbf9f', trip: 'Driving to the dino museum…', wander: { x1: -4, x2: 9, z1: -3, z2: 8 },
+    emo: { dig: '🦴', roar: '🦖', dinotoy: '🦕', map: '🗺️' },
+    hi: () => `Roar! The dino museum! 🦖 Dig for dino bones and see the big T-rex with ${kids[0].name} and ${kids[1].name}!`,
+    needs: ['dig', 'dig', 'roar', 'dinotoy', 'map', 'hug'], items: { dinoshop: 'dinotoy', maps: 'map' },
+    acts: { dig: { area: { x: -5.4, z: 4 }, r: 3, spots: [{ x: -5.6, z: 3.3, ry: -Math.PI / 2 }, { x: -5.6, z: 4.7, ry: -Math.PI / 2 }], arms: true, fx: ['🦴', '✨'], msg: 'is digging for dino bones! 🦴', want: 'dig for dino bones! 🦴' },
+      roar: { area: { x: 7, z: -4.5 }, r: 3.2, spots: [{ x: 6, z: -5.3, ry: Math.PI }, { x: 8, z: -5.3, ry: Math.PI }], jump: true, fx: ['🦖', '😮', 'ROAR'], msg: 'is roaring at the T-rex! ROAR! 🦖', want: 'see the T-rex! 🦖' } } });
+}
+// the garden
+{
+  const pl = quickPlace({ w: 30, d: 22, floor: '#8fd16a', wall: '#ffffff' }), R = pl.root;
+  pl.beds = [];
+  for (const [x, z] of [[-8, -6], [-3, -6], [3, -6], [8, -6]]) { box(4, 0.4, 2, '#8b5a2b', x, 0.2, z, R); obst(pl, x, z, 4, 2); for (let i = 0; i < 4; i++) { const f = sprite(pick(['🌻', '🌷', '🌹', '🌼']), 0.7, false, R); f.position.set(x - 1.4 + i * 0.95, 0.8, z); } }
+  station(pl, 'flowerbed', obst(pl, 8, -6, 4, 2), 1.8);
+  const pb = grp(-8, 0, 3, R); box(3.5, 0.3, 2.4, '#6b4226', 0, 0.15, 0, pb); obst(pl, -8, 3, 3.5, 2.4); pl.sprouts = grp(-8, 0.3, 3, R); pl.sprouts.scale.setScalar(0.01); for (let i = 0; i < 4; i++) { const sp = sprite('🌱', 0.6, false, pl.sprouts); sp.position.set(-1.2 + i * 0.8, 0.3, 0); }
+  const sb = grp(10, 0, 4, R); box(1.6, 0.6, 1, '#ffffff', 0, 0.3, 0, sb); for (let i = 0; i < 6; i++) ball(0.12, '#ff3b3b', rand(-0.6, 0.6), 0.68, rand(-0.35, 0.35), sb); station(pl, 'berries', obst(pl, 10, 4, 1.6, 1), 1.8);
+  pl.flies = [0, 1, 2, 3].map(i => { const b = sprite('🦋', 0.6, false, R); b.ph = i * 1.6; return b; });
+  pl.ma = parents(pl, 2, 8, Math.PI);
+  newPlace('garden', { pl, title: 'Garden day 🌻', label: '🌻 Garden', emoji: '🌻', bg: '#8fd16a', trip: 'Walking to the garden…', wander: { x1: -10, x2: 9, z1: -3, z2: 9 },
+    emo: { plant: '🌱', butterfly: '🦋', flower: '🌷', strawberry: '🍓' },
+    hi: () => `Welcome to the garden! 🌻 Plant seeds, chase butterflies, and pick strawberries with ${kids[0].name} and ${kids[1].name}!`,
+    needs: ['plant', 'butterfly', 'butterfly', 'flower', 'strawberry', 'hug'], items: { flowerbed: 'flower', berries: 'strawberry' },
+    acts: { plant: { area: { x: -8, z: 5.6 }, r: 3, spots: [{ x: -9, z: 4.7, ry: Math.PI }, { x: -7, z: 4.7, ry: Math.PI }], arms: true, fx: ['🌱', '💧'], msg: 'is planting seeds! 🌱', want: 'plant seeds! 🌱', tick: () => pl.sprouts.scale.setScalar(Math.min(1, pl.sprouts.scale.x + 0.002)) },
+      butterfly: { area: { x: 2, z: 2 }, r: 3.5, spots: [{ x: 1, z: 1.5, ry: 0 }, { x: 3, z: 1.5, ry: 0 }], dance: true, fx: ['🦋', '🌼'], msg: 'is chasing butterflies! 🦋', want: 'chase butterflies! 🦋' } },
+    enter: () => pl.sprouts.scale.setScalar(0.01) });
 }
 const OUT_LABEL = { park: '🌳 Park', pool: '🏊 Swimming pool', school: '🏫 Visit the school' };
 for (const k in NEWP) OUT_LABEL[k] = NEWP[k].label;
@@ -1326,7 +1495,7 @@ function momNext() {
 }
 
 function startGame() {
-  clearSave();
+  clearSave(); setUnlocked([]); setMs(0);
   NAMES[0] = $('n5').value.trim().slice(0, 12) || 'Lily'; NAMES[1] = $('n3').value.trim().slice(0, 12) || 'Rosie';
   chap = 1;
   startStory();
@@ -1620,14 +1789,50 @@ function tryPark() {
   momToken++; momBubbleShow(null); setStage('toPark');
   kids.forEach(resetKid); if (baby) { baby.need = null; baby.bubble.visible = false; }
   drawBottom();
-  if (hearts >= 100 && dayKind !== 'school') { showChooser(); return; }
+  if (getUnlocked().length && dayKind !== 'school') { showChooser(); return; }
   goOuting(nextOuting());
 }
+const PLACE_ORDER = ['beach', 'zoo', 'icecream', 'library', 'party', 'farm', 'snow', 'toys', 'aquarium', 'fair', 'camp', 'museum', 'garden'];
+const meKey = () => { try { return localStorage.getItem('happy-family-house-me') || 'you'; } catch (e) { return 'you'; } };
+function getUnlocked() { try { return JSON.parse(localStorage.getItem('happy-family-house-built-' + meKey()) || '[]').filter(k => NEWP[k]); } catch (e) { return []; } }
+function setUnlocked(a) { try { localStorage.setItem('happy-family-house-built-' + meKey(), JSON.stringify(a)); } catch (e) {} }
+function getMs() { try { return +localStorage.getItem('happy-family-house-ms-' + meKey()) || 0; } catch (e) { return 0; } }
+function setMs(n) { try { localStorage.setItem('happy-family-house-ms-' + meKey(), String(n)); } catch (e) {} }
+let buildPick = [];
+function checkMilestone() {
+  if ((TEST && location.hash !== '#build') || ['start', 'sleeping', 'ready1', 'ch1'].includes(stage) || !$('build').hidden || !$('choose').hidden || !$('trip').hidden || !$('codeBox').hidden) return;
+  const done = getMs();
+  if (Math.floor(hearts / 100) <= done) return;
+  const opts = PLACE_ORDER.filter(k => !getUnlocked().includes(k)).slice(0, 5);
+  if (!opts.length) { setMs(done + 1); big(`🎉 ${(done + 1) * 100} hearts!`); return; }
+  buildPick = [];
+  $('buildTitle').textContent = `🎉 ${(done + 1) * 100} hearts!`;
+  const L = $('buildList'); L.innerHTML = '';
+  for (const k of opts) {
+    const b = document.createElement('button'); b.className = 'place'; b.dataset.k = k;
+    b.innerHTML = `<span>${OUT_LABEL[k].split(' ')[0]}</span>${OUT_LABEL[k].split(' ').slice(1).join(' ')}`;
+    b.onclick = () => {
+      const i = buildPick.indexOf(k);
+      if (i >= 0) buildPick.splice(i, 1); else if (buildPick.length < 3) buildPick.push(k);
+      L.querySelectorAll('.place').forEach(x => x.classList.toggle('on', buildPick.includes(x.dataset.k)));
+      $('buildGo').disabled = !buildPick.length; sfx('pick'); speak(OUT_LABEL[k].split(' ').slice(1).join(' '), '⭐');
+    };
+    L.appendChild(b);
+  }
+  $('buildGo').disabled = true; $('build').hidden = false; sfx('yay');
+  speak('Wow! Which new places should we build? Pick up to 3!', '⭐');
+}
+$('buildGo').addEventListener('click', () => {
+  if (!buildPick.length) return;
+  setUnlocked([...getUnlocked(), ...buildPick]); setMs(getMs() + 1);
+  $('build').hidden = true; sfx('build');
+  say(`Building ${buildPick.map(k => OUT_LABEL[k]).join(', ')}… 🔨 Done! You can go there on a weekend! 🎉`, '⭐');
+  big('🔨 ' + buildPick.map(k => OUT_LABEL[k].split(' ')[0]).join(' '));
+});
 function showChooser() {
-  let first = true; try { first = !localStorage.getItem('happy-family-house-100'); localStorage.setItem('happy-family-house-100', '1'); } catch (e) {}
-  $('chooseSub').textContent = first ? `🎉 Wow, you have ${hearts} hearts! New places are open! Where do you want to go today?` : 'Pick a place for today!';
+  $('chooseSub').textContent = 'Pick a place for today!'; speak('Where should we go today?', '⭐');
   const L = $('chooseList'); L.innerHTML = '';
-  for (const k of ['beach', 'zoo', 'icecream', 'library', 'party', 'pool', 'park']) {
+  for (const k of [...getUnlocked(), 'pool', 'park']) {
     const b = document.createElement('button'); b.className = 'place';
     b.innerHTML = `<span>${OUT_LABEL[k].split(' ')[0]}</span>${OUT_LABEL[k].split(' ').slice(1).join(' ')}`;
     b.onclick = () => { $('choose').hidden = true; sfx('yay'); goOuting(k); };
@@ -2005,7 +2210,7 @@ function enterHome2() {
 // needs
 const KID_NEEDS = ['apple', 'teddy', 'ball', 'book', 'hug', 'play', 'play', 'tv'], BABY_NEEDS = ['bottle', 'hug', 'teddy'];
 function careList() { return stage === 'jack' && baby ? [baby] : stage === 'care2' && baby ? [...kids, baby] : stage === 'breakfast' || stage === 'dropoff' ? kids : stage === 'grow' || stage === 'care1' || stage === 'night' || isOuting(stage) ? kids : []; }
-const FOODS = ['apple', 'bread', 'icecream', 'lunch', 'juice', 'bottle', 'popcorn', 'sundae', ...MEALS];
+const FOODS = ['apple', 'bread', 'icecream', 'lunch', 'juice', 'bottle', 'popcorn', 'sundae', 'egg', 'milk', 'cocoa', 'pretzel', 'candy', 'hotdog', 'strawberry', ...MEALS];
 const PARK_NEEDS = ['icecream', 'bread', 'hug', 'swing', 'slide', 'swing', 'slide'];
 const SCHOOL_NEEDS = ['paint', 'paint', 'music', 'book', 'lunch', 'hug'];
 const POOL_NEEDS = ['swim', 'swim', 'swim', 'floatie', 'juice', 'hug'];
@@ -2014,8 +2219,9 @@ for (const k in NEWP) OUT_NEEDS[k] = NEWP[k].needs;
 // don't ask again for something they got a little while ago
 const fresh = (k, list) => { const f = list.filter(n => !(k.got && T - (k.got[n] ?? -1e9) < 90)); return f.length ? f : list; };
 // sometimes a kid gets a toy or book all alone
-function selfGet(k) {
-  if (k === baby || place !== house || tvTime || k.mode !== 'wander' || k.watching || Math.random() > 0.5) return false;
+let selfT = 20;
+function selfGet(k, force) {
+  if (k === baby || place !== house || tvTime || k.mode !== 'wander' || k.watching || (!force && Math.random() > 0.5)) return false;
   const p = k.g.position;
   if (!(Math.abs(p.x) < 10 && p.z > -7.5 && p.z < 8)) return false;
   const what = pick(fresh(k, ['book', 'ball', 'teddy'].filter(n => n !== k.held && n !== k.last)));
@@ -2690,8 +2896,21 @@ function loop() {
   updatePlayer(dt);
   if (place === house || place === park || place === school || place === pool || (NEWP[stage] && place === NEWP[stage].pl) || stage === 'parkDone') updateHouse(dt);
   if (NEWP.beach.pl === place) NEWP.beach.pl.foam.position.z = -5 + Math.sin(T * 1.2) * 0.35;
+  if (NEWP.farm.pl === place) { NEWP.farm.pl.animals.forEach((a, i) => (a.position.x = a.bx + Math.sin(T * 0.6 + i * 2) * 0.6)); NEWP.farm.pl.chick.position.x = -9.5 + Math.sin(T * 1.5) * 1.2; }
+  if (NEWP.toys.pl === place) NEWP.toys.pl.train.position.set(Math.cos(T) * 1.5, 1.1, 2 + Math.sin(T) * 0.8);
+  if (NEWP.aquarium.pl === place) NEWP.aquarium.pl.fish.forEach(f => { f.position.x = f.bx + Math.sin(T * 0.7 + f.ph) * 2.4; });
+  if (NEWP.fair.pl === place) { NEWP.fair.pl.wheel.rotation.z += dt * 0.3; NEWP.fair.pl.merry.rotation.y += dt * 0.8; }
+  if (NEWP.camp.pl === place) NEWP.camp.pl.flame.scale.set(1, 0.85 + Math.sin(T * 9) * 0.15, 1);
+  if (NEWP.garden.pl === place) NEWP.garden.pl.flies.forEach(b => b.position.set(2 + Math.sin(T * 0.8 + b.ph) * 5, 1.5 + Math.sin(T * 3 + b.ph) * 0.4, 2 + Math.cos(T * 0.6 + b.ph) * 3));
   if (NEWP.zoo.pl === place) { NEWP.zoo.pl.monkey.position.y = 2.2 + Math.abs(Math.sin(T * 3)) * 0.5; NEWP.zoo.pl.goats.forEach((g, i) => (g.position.x = -11 + i * 2 + Math.sin(T * 0.8 + i * 2) * 0.6)); }
   tvTick(); jackTick(dt);
+  if (T > (window.__msT || 0)) { window.__msT = T + 1; checkMilestone(); }
+  // now and then a kid gets something all by themselves
+  if (place === house && T > selfT) {
+    selfT = T + 18 + Math.random() * 10;
+    const k = pick(kids.filter(c => !c.need && c.mode === 'wander' && !c.watching));
+    if (k) selfGet(k, true);
+  }
   if (place === pool) { pool.duck.position.y = 0.3 + Math.sin(T * 2) * 0.05; pool.duck.rotation.y += dt * 0.2; momPool.hd.rotation.z = Math.sin(T * 1.1) * 0.06; }
   if (place === school) { for (const [t, o] of [[teacher, 0], [teacher2, 2]]) { t.hd.rotation.z = Math.sin(T * 1.2 + o) * 0.06; t.A[1].rotation.z = 0.12 + Math.max(0, Math.sin(T * 0.8 + o)) * 2.2; } }
   if (place === park) { park.ducks.forEach((d, i) => { d.position.y = 0.1 + Math.sin(T * 2 + i) * 0.04; d.rotation.y += dt * 0.3 * (i % 2 ? 1 : -1); }); momP.hd.rotation.z = Math.sin(T * 1.1) * 0.06; }
@@ -2706,7 +2925,7 @@ function loop() {
 const curMe = () => { try { return localStorage.getItem(ME_KEY) === 'you2' ? 'you2' : 'you'; } catch (e) { return 'you'; } };
 const saveKeyFor = me => me === 'you2' ? 'happy-family-house-save-you2' : 'happy-family-house-save';
 let checkpoint = null;
-const TEST = /^#(night|bedtime|park|evening|school|pool|schoolday|beach|zoo|icecream|library|party|choose)$/.test(location.hash);
+const TEST = /^#(night|bedtime|park|evening|school|pool|schoolday|choose|build)$/.test(location.hash) || !!NEWP[location.hash.slice(1)];
 function saveGame(cp) {
   if (cp) checkpoint = cp;
   if (TEST) return;
@@ -2770,7 +2989,7 @@ $('play').addEventListener('click', startGame);
 function makeCode() {
   const save = loadSave(); if (!save) return '';
   let me = 'you'; try { me = localStorage.getItem(ME_KEY) || 'you'; } catch (e) {}
-  return 'HFH1-' + btoa(unescape(encodeURIComponent(JSON.stringify({ s: save, me, nm: myNames }))));
+  return 'HFH1-' + btoa(unescape(encodeURIComponent(JSON.stringify({ s: save, me, nm: myNames, ul: getUnlocked(), ms: getMs() }))));
 }
 $('talkBtn').addEventListener('click', () => {
   talkOn = !talkOn;
@@ -2799,6 +3018,7 @@ $('codeLoad').addEventListener('click', () => {
     localStorage.setItem(saveKeyFor(d.me === 'you2' ? 'you2' : 'you'), JSON.stringify(d.s));
     if (d.me === 'you' || d.me === 'you2') localStorage.setItem(ME_KEY, d.me);
     if (d.nm && typeof d.nm === 'object') localStorage.setItem(NAMES_KEY, JSON.stringify(d.nm));
+    if (Array.isArray(d.ul)) { localStorage.setItem('happy-family-house-built-' + (d.me === 'you2' ? 'you2' : 'you'), JSON.stringify(d.ul)); localStorage.setItem('happy-family-house-ms-' + (d.me === 'you2' ? 'you2' : 'you'), String(d.ms | 0)); }
     $('codeMsg').textContent = 'Got it! Loading your game… ✨';
     setTimeout(() => location.reload(), 600);
   } catch (e) { $('codeMsg').textContent = 'Hmm, that code didn\'t work. Try copying it again! 🙂'; }
@@ -2828,8 +3048,9 @@ function boot(d) {
   setMe(me); drawPortraits();
   momSitSofa();
   if (d && d.stage === 'care2') restoreHome(d);
-  else if (location.hash === '#choose') { continueGame({ v: 1, cp: 'park', n5: 'Lily', n3: 'Rosie', hearts: 120, days: 3 }); setStage('care2'); dayKind = 'weekend'; tryPark(); }
-  else if (/^#(beach|zoo|icecream|library|party)$/.test(location.hash)) continueGame({ v: 1, cp: location.hash.slice(1), n5: 'Lily', n3: 'Rosie', hearts: 120, days: 3 });
+  else if (location.hash === '#choose') { continueGame({ v: 1, cp: 'park', n5: 'Lily', n3: 'Rosie', hearts: 120, days: 3 }); setUnlocked(PLACE_ORDER.slice()); setMs(1); setStage('care2'); dayKind = 'weekend'; tryPark(); }
+  else if (location.hash === '#build') { continueGame({ v: 1, cp: 'care2', n5: 'Lily', n3: 'Rosie', hearts: 120, days: 3 }); setUnlocked([]); setMs(0); }
+  else if (NEWP[location.hash.slice(1)]) continueGame({ v: 1, cp: location.hash.slice(1), n5: 'Lily', n3: 'Rosie', hearts: 120, days: 3 });
   else if (location.hash === '#schoolday') continueGame({ v: 1, cp: 'breakfast', n5: 'Lily', n3: 'Rosie', hearts: 0, days: 2 });
   else if (/^#(park|evening|school|pool)$/.test(location.hash)) continueGame({ v: 1, cp: location.hash === '#evening' ? 'night2' : location.hash.slice(1), n5: 'Lily', n3: 'Rosie', hearts: 0, days: 1 });
   else if (location.hash === '#night' || location.hash === '#bedtime') { // shortcuts for testing: jump to the night at home
