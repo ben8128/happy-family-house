@@ -39,6 +39,9 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-
 .chip.need{animation:wig 1s infinite}
 .chip.carry{background:#fff7d6;border-color:var(--sun)}
 @keyframes wig{0%,100%{transform:rotate(0)}25%{transform:rotate(-4deg)}75%{transform:rotate(4deg)}}
+#codeOut,#codePaste{width:100%;box-sizing:border-box;font:14px ui-monospace,monospace;border-radius:12px;border:2px solid #ffb3cf;padding:8px;margin:8px 0;word-break:break-all}
+.linkish{background:none;border:0;color:var(--pinkd);font:600 16px Fredoka,ui-rounded,system-ui,sans-serif;text-decoration:underline;cursor:pointer;margin-top:8px;min-height:44px}
+.screen[hidden]{display:none}
 .screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(255,214,229,.94);z-index:10;text-align:center;overflow:auto}
 .screen[hidden]{display:none}
 .card{max-width:560px}
@@ -86,6 +89,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
 <div id="top">
   <div class="pill" id="hearts" title="Happy hearts">💗 0</div>
   <button class="pill" id="mute" aria-label="Sound on or off">🔊</button>
+  <button class="pill" id="saveBtn" aria-label="Save code" title="Save code">💾</button>
   <button class="pill" id="restart" aria-label="Start the game over" title="Start over">🔄</button>
 </div>
 <div id="bottom"></div>
@@ -94,6 +98,15 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
 <div id="flash"></div>
 <div id="trip" hidden><span id="tripEmoji" hidden style="font-size:110px;line-height:1"></span><p id="tripText">Driving to the hospital…</p><div id="road"><span id="car">🚗</span></div></div>
 
+<div id="codeBox" class="screen" hidden>
+  <div class="card">
+    <h1>💾 Save code</h1>
+    <p class="sub">Copy this code. On the other iPad or computer, open the game, tap <b>Have a save code?</b>, and paste it in. You'll keep playing from right here!</p>
+    <textarea id="codeOut" readonly rows="4"></textarea>
+    <button class="go" id="codeCopy">Copy code 📋</button>
+    <button class="go alt" id="codeClose">Back to the game</button>
+  </div>
+</div>
 <div id="start" class="screen">
   <div class="card">
     <h1>Happy Family House</h1>
@@ -106,6 +119,8 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
     <button class="go" id="cont" hidden>Keep playing ▶</button>
     <p class="keys" id="contWhere" hidden></p>
     <button class="go" id="play">Let's play!</button>
+    <button class="linkish" id="codeOpen">Have a save code? 💾</button>
+    <div id="codeIn" hidden><textarea id="codePaste" rows="3" placeholder="Paste your save code here"></textarea><button class="go" id="codeLoad">Load my game ▶</button><p class="keys" id="codeMsg"></p></div>
     <p class="keys">Walk with the arrow keys or the joystick (left and right turn), or tap where you want to go.<br>Walk into things to pick them up!</p>
   </div>
 </div>
@@ -941,7 +956,14 @@ function drawPortraits() {
   });
   r.dispose(); try { r.forceContextLoss(); } catch (e) {}
 }
-document.querySelectorAll('.char').forEach(b => b.addEventListener('click', () => { setMe(b.dataset.k); sfx('pick'); }));
+document.querySelectorAll('.char').forEach(b => b.addEventListener('click', () => { setMe(b.dataset.k); sfx('pick'); if (stage === 'start') showCont(); }));
+function showCont() {
+  const sv = loadSave(), on = !!sv;
+  $('cont').hidden = !on; $('contWhere').hidden = !on;
+  $('play').textContent = on ? 'New game' : 'Let\'s play!'; $('play').classList.toggle('alt', on);
+  if (on) $('contWhere').textContent = 'You were ' + (WHERE[sv.cp] || 'playing') + '.';
+  $('n5').value = String(on && sv.n5 || 'Lily').slice(0, 12); $('n3').value = String(on && sv.n3 || 'Rosie').slice(0, 12);
+}
 let place = house;
 function enterPlace(pl, x, z, yaw) {
   if (pl === house) moveBaby(house);
@@ -2381,17 +2403,18 @@ function loop() {
 }
 
 // ---------- saving your spot ----------
-const SAVE_KEY = 'happy-family-house-save';
+const curMe = () => { try { return localStorage.getItem(ME_KEY) === 'you2' ? 'you2' : 'you'; } catch (e) { return 'you'; } };
+const saveKeyFor = me => me === 'you2' ? 'happy-family-house-save-you2' : 'happy-family-house-save';
 let checkpoint = null;
 const TEST = /^#(night|bedtime|park|evening|school|pool|schoolday)$/.test(location.hash);
 function saveGame(cp) {
   if (cp) checkpoint = cp;
   if (TEST) return;
   if (!checkpoint) return;
-  try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 1, cp: checkpoint, dayKind, chap, n5: NAMES[0], n3: NAMES[1], hearts, careHearts, nightHearts, days })); } catch (e) {}
+  try { localStorage.setItem(saveKeyFor(curMe()), JSON.stringify({ v: 1, cp: checkpoint, dayKind, chap, n5: NAMES[0], n3: NAMES[1], hearts, careHearts, nightHearts, days })); } catch (e) {}
 }
-function loadSave() { try { const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); return d && d.v === 1 && d.cp ? d : null; } catch (e) { return null; } }
-function clearSave() { try { localStorage.removeItem(SAVE_KEY); } catch (e) {} }
+function loadSave(me = curMe()) { try { const d = JSON.parse(localStorage.getItem(saveKeyFor(me)) || 'null'); return d && d.v === 1 && d.cp ? d : null; } catch (e) { return null; } }
+function clearSave() { try { localStorage.removeItem(saveKeyFor(curMe())); } catch (e) {} }
 const WHERE = { breakfast: 'making breakfast on a school day', dropoff: 'dropping the kids off at school', jack: 'at the park with baby Jack', pickup: 'picking the kids up from school', afternoon: 'playing after school', school: 'at school', pool: 'at the swimming pool', ch1: 'meeting the family', grow1: 'watching the first baby grow up', ch2: 'getting ready for baby number 2', grow2: 'watching the kids grow up', ch3: 'getting ready for baby number 3', park: 'at the park', night2: 'getting the kids ready for bed', ready: 'getting ready for the baby', care1: 'watching the kids while Mom was at the store', hosp: 'at the hospital', night: 'spending the night at home', care2: 'home with baby Jack' };
 function continueGame(d) {
   const n5 = String(d.n5 || 'Lily').slice(0, 12), n3 = String(d.n3 || 'Rosie').slice(0, 12);
@@ -2443,6 +2466,37 @@ function continueGame(d) {
   sfx('yay');
 }
 $('play').addEventListener('click', startGame);
+// ----- save codes: move a saved game to another device -----
+function makeCode() {
+  const save = loadSave(); if (!save) return '';
+  let me = 'you'; try { me = localStorage.getItem(ME_KEY) || 'you'; } catch (e) {}
+  return 'HFH1-' + btoa(unescape(encodeURIComponent(JSON.stringify({ s: save, me, nm: myNames }))));
+}
+$('saveBtn').addEventListener('click', () => {
+  const c = makeCode();
+  $('codeOut').value = c || 'Play a little first, then try again! 😊';
+  $('codeBox').hidden = false; $('codeCopy').textContent = 'Copy code 📋';
+});
+$('codeCopy').addEventListener('click', async () => {
+  const t = $('codeOut'); t.focus(); t.select(); t.setSelectionRange(0, t.value.length);
+  let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch (e) { try { ok = document.execCommand('copy'); } catch (e2) {} }
+  $('codeCopy').textContent = ok ? 'Copied! ✅' : 'Press and hold the code to copy it';
+});
+$('codeClose').addEventListener('click', () => { $('codeBox').hidden = true; });
+$('codeOpen').addEventListener('click', () => { $('codeIn').hidden = false; $('codePaste').focus(); });
+$('codeLoad').addEventListener('click', () => {
+  try {
+    const raw = $('codePaste').value.replace(/\s+/g, '');
+    if (!raw.startsWith('HFH1-')) throw 0;
+    const d = JSON.parse(decodeURIComponent(escape(atob(raw.slice(5)))));
+    if (!d || !d.s || d.s.v !== 1 || !d.s.cp) throw 0;
+    localStorage.setItem(saveKeyFor(d.me === 'you2' ? 'you2' : 'you'), JSON.stringify(d.s));
+    if (d.me === 'you' || d.me === 'you2') localStorage.setItem(ME_KEY, d.me);
+    if (d.nm && typeof d.nm === 'object') localStorage.setItem(NAMES_KEY, JSON.stringify(d.nm));
+    $('codeMsg').textContent = 'Got it! Loading your game… ✨';
+    setTimeout(() => location.reload(), 600);
+  } catch (e) { $('codeMsg').textContent = 'Hmm, that code didn\'t work. Try copying it again! 🙂'; }
+});
 $('cont').addEventListener('click', () => { const d = loadSave(); if (d) continueGame(d); else startGame(); });
 // (skipped on this computer's test server unless ?sw is added, so changes show up right away)
 if ('serviceWorker' in navigator && location.protocol === 'https:' || /[?&]sw\b/.test(location.search)) {
@@ -2476,13 +2530,7 @@ function boot(d) {
     enterNight();
     if (location.hash === '#bedtime') nightHearts = NIGHT_GOAL;
   } else {
-    const sv = loadSave();
-    if (sv) {
-      $('cont').hidden = false; $('contWhere').hidden = false;
-      $('contWhere').textContent = 'You were ' + (WHERE[sv.cp] || 'playing') + '.';
-      $('play').textContent = 'New game'; $('play').classList.add('alt');
-      $('n5').value = String(sv.n5 || 'Lily').slice(0, 12); $('n3').value = String(sv.n3 || 'Rosie').slice(0, 12);
-    }
+    showCont();
   }
   loop();
 }
