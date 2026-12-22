@@ -80,7 +80,11 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
 @keyframes drive{from{left:-120px}to{left:100%}}
 #joy{position:fixed;left:24px;bottom:24px;width:150px;height:150px;border-radius:50%;background:rgba(255,255,255,.35);border:4px solid rgba(255,255,255,.85);z-index:6;touch-action:none;display:none;box-shadow:0 4px 0 rgba(59,39,72,.15)}
 #knob{position:absolute;left:50%;top:50%;width:66px;height:66px;margin:-33px 0 0 -33px;border-radius:50%;background:#fff;box-shadow:0 4px 0 rgba(59,39,72,.25);pointer-events:none}
-@media(pointer:coarse){#joy{display:block}#bottom{left:auto;right:12px;transform:none;justify-content:flex-end;max-width:calc(100vw - 200px)}}
+#pad{position:fixed;left:16px;bottom:16px;width:204px;height:204px;z-index:6;display:none;touch-action:none}
+#pad button{position:absolute;width:68px;height:68px;border-radius:20px;border:0;background:rgba(255,255,255,.85);font-size:36px;box-shadow:0 5px 0 rgba(59,39,72,.2);touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;padding:0;cursor:pointer}
+#pad button.on{background:#ffd166;transform:translateY(3px);box-shadow:0 2px 0 rgba(59,39,72,.2)}
+#pad .pu{left:68px;top:0}#pad .pl{left:0;top:68px}#pad .pr{left:136px;top:68px}#pad .pd{left:68px;top:136px}
+@media(pointer:coarse){#pad{display:block}#joy{display:none!important}#bottom{left:auto;right:12px;transform:none;justify-content:flex-end;max-width:calc(100vw - 236px)}}
 @media(max-width:700px){#sched{top:auto;bottom:118px;right:8px;font-size:13px;padding:4px 10px}#sched div:not(.now){display:none}#say{top:64px;max-width:94vw}#goal{top:12px;max-width:46vw}}
 @media(prefers-reduced-motion:reduce){.chip.need{animation:none}#big{transition:none}#car{animation:none;left:45%}}
 </style>
@@ -93,11 +97,18 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
 <div id="top">
   <div class="pill" id="hearts" title="Happy hearts">💗 0</div>
   <button class="pill" id="mute" aria-label="Sound on or off">🔊</button>
+ <button class="pill" id="talkBtn" aria-label="Read out loud" title="Read out loud">🗣️</button>
   <button class="pill" id="saveBtn" aria-label="Save code" title="Save code">💾</button>
   <button class="pill" id="restart" aria-label="Start the game over" title="Start over">🔄</button>
 </div>
 <div id="bottom"></div>
 <div id="joy" aria-label="Joystick: push up to walk, left and right to turn"><div id="knob"></div></div>
+<div id="pad" aria-label="Arrow buttons">
+  <button data-k="u" class="pu" aria-label="Walk forward">⬆️</button>
+  <button data-k="l" class="pl" aria-label="Turn left">⬅️</button>
+  <button data-k="r" class="pr" aria-label="Turn right">➡️</button>
+  <button data-k="d" class="pd" aria-label="Walk back">⬇️</button>
+</div>
 <div id="big"></div>
 <div id="flash"></div>
 <div id="trip" hidden><span id="tripEmoji" hidden style="font-size:110px;line-height:1"></span><p id="tripText">Driving to the hospital…</p><div id="road"><span id="car">🚗</span></div></div>
@@ -228,6 +239,30 @@ function sfx(kind) {
     g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.15, t + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
     o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.3);
   });
+}
+// crying: a wobbly "wah-wah" (higher for the baby); grumpy: a low "hmph"
+function cry(baby) {
+  if (muted) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+  const base = baby ? 620 : 480;
+  for (let i = 0; i < 2; i++) {
+    const o = ac.createOscillator(), g = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain();
+    o.type = 'sawtooth'; const t = ac.currentTime + i * 0.55;
+    o.frequency.setValueAtTime(base, t); o.frequency.linearRampToValueAtTime(base * 1.15, t + 0.12); o.frequency.exponentialRampToValueAtTime(base * 0.7, t + 0.45);
+    v.frequency.value = 7; vg.gain.value = 18; v.connect(vg); vg.connect(o.frequency);
+    const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 1400;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.09, t + 0.05); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+    o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.5); v.start(t); v.stop(t + 0.5);
+  }
+}
+function grumpy() {
+  if (muted) return;
+  try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { return; }
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = 'square'; o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(150, t + 0.35);
+  const f = ac.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 900;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.08, t + 0.03); g.gain.exponentialRampToValueAtTime(0.001, t + 0.4);
+  o.connect(f); f.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + 0.42);
 }
 $('restart').addEventListener('click', () => location.reload());
 $('mute').addEventListener('click', () => { muted = !muted; $('mute').textContent = muted ? '🔇' : '🔊'; });
@@ -1082,7 +1117,7 @@ function drawPortraits() {
   });
   r.dispose(); try { r.forceContextLoss(); } catch (e) {}
 }
-document.querySelectorAll('.char').forEach(b => b.addEventListener('click', () => { setMe(b.dataset.k); sfx('pick'); if (stage === 'start') showCont(); }));
+document.querySelectorAll('.char').forEach(b => b.addEventListener('click', () => { setMe(b.dataset.k); sfx('pick'); if (stage === 'start') showCont(); loadTalk(); if (talkOn) { lastSpoken = ''; speak(b.dataset.k === 'you2' ? 'Hi! Tap the big pink button to play!' : 'Hi!', '⭐'); } }));
 function showCont() {
   const sv = loadSave(), on = !!sv;
   $('cont').hidden = !on; $('contWhere').hidden = !on;
@@ -1107,7 +1142,31 @@ ring.rotation.x = -Math.PI / 2; ring.position.y = 0.05; house.root.add(ring);
 let ringT = 0;
 
 // ---------- UI ----------
-function say(text, who = '👩 Mom') { $('who').textContent = who; $('words').textContent = text; $('say').hidden = false; }
+function say(text, who = '👩 Mom') { $('who').textContent = who; $('words').textContent = text; $('say').hidden = false; speak(text, who); }
+// read out loud (on by itself for the boy; the 🗣️ button turns it on or off)
+const TALK_KEY = me => 'happy-family-house-talk-' + me;
+let talkOn = false, lastSpoken = '', lastSpokenT = -99;
+function loadTalk() {
+  let me = 'you', v = null; try { me = localStorage.getItem('happy-family-house-me') || 'you'; v = localStorage.getItem(TALK_KEY(me)); } catch (e) {}
+  talkOn = v == null ? me === 'you2' : v === '1';
+  const b = $('talkBtn'); if (b) { b.style.opacity = talkOn ? 1 : 0.45; b.setAttribute('aria-pressed', talkOn); }
+}
+function speak(text, who = '') {
+  if (!talkOn || !window.speechSynthesis) return;
+  const clean = String(text).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|[\u{1F3FB}-\u{1F3FF}]/gu, '').replace(/\s+/g, ' ').trim();
+  if (!clean || /^Cooking/.test(clean)) return;
+  const now = performance.now() / 1000;
+  if (clean === lastSpoken && now - lastSpokenT < 12) return;
+  lastSpoken = clean; lastSpokenT = now;
+  try {
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(clean);
+    const w = String(who);
+    u.rate = 0.92;
+    u.pitch = /Dad/.test(w) ? 0.75 : /Grandma/.test(w) ? 0.95 : /Teacher/.test(w) ? 1.05 : /⭐|📺/.test(w) ? 1.25 : 1.15;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
 let bigTimer = 0;
 function big(text) { const b = $('big'); b.textContent = text; b.classList.add('on'); clearTimeout(bigTimer); bigTimer = setTimeout(() => b.classList.remove('on'), 2800); }
 function flash() { const f = $('flash'); f.style.transition = 'none'; f.style.opacity = '0.95'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.transition = ''; f.style.opacity = '0'; })); }
@@ -1552,7 +1611,7 @@ const OUTINGS = ['school', 'pool', 'park'];
 const OUT_TITLE = { park: 'Park time 🌳', school: 'School time 🏫', pool: 'Pool time 🏊' };
 for (const k in NEWP) OUT_TITLE[k] = NEWP[k].title;
 let outChoice = null;
-const nextOuting = () => days <= 1 ? 'school' : Math.floor((days - 3) / 2) % 2 === 0 ? 'pool' : 'park';
+const nextOuting = () => days <= 1 ? 'park' : Math.floor((days - 3) / 2) % 2 === 0 ? 'pool' : 'park';
 const isOuting = st => st in OUT_TITLE;
 function outGoal() { return `${OUT_TITLE[stage]}\nPlay with ${kids[0].name} and ${kids[1].name}: ${Math.min(parkHearts, PARK_GOAL)}/${PARK_GOAL} 💗`; }
 function tryPark() {
@@ -1659,7 +1718,7 @@ function drawSched() {
   const el = $('sched');
   if (!schedStep) { el.hidden = true; return; }
   const L = schedList(), at = L.findIndex(x => x[0] === schedStep);
-  el.innerHTML = `<b>${dayKind === 'school' ? '📅 School day' : dayKind === 'weekend' ? '📅 Weekend' : '📅 Today'}</b>` + L.map(([, t], i) => `<div class="${i < at ? 'done' : i === at ? 'now' : ''}">${i < at ? '✅' : i === at ? '▶️' : '⚪'} ${t}</div>`).join('');
+  el.innerHTML = `<b>${dayKind === 'school' ? '📅 School day' : '📅 Weekend'}</b>` + L.map(([, t], i) => `<div class="${i < at ? 'done' : i === at ? 'now' : ''}">${i < at ? '✅' : i === at ? '▶️' : '⚪'} ${t}</div>`).join('');
   el.hidden = false;
 }
 function setStep(st) { schedStep = st; drawSched(); }
@@ -1788,7 +1847,7 @@ function goDinner() {
   say('Look outside, the sun is going down! 🌅 Time for dinner! 🍝'); goal('Dinner time! 🍝');
   after(3, () => enterNight(true));
 }
-let bothT = 0, tvTime = false, tvFight = null, tvFights = 0, tvFightT = 0, tvTurnT = 0;
+let tvGrumpT = 0, bothT = 0, tvTime = false, tvFight = null, tvFights = 0, tvFightT = 0, tvTurnT = 0;
 const angry = sprite('😠', 0.9, true, house.root); angry.visible = false;
 let dinnerPhase = '';
 const TABLE = { x: -18, z: -3.4 };
@@ -1816,10 +1875,11 @@ function tvTick() {
     if (play) kids.forEach(k => (k.pause = 1e9));
     // one kid wants the other show!
     const mad = kids.find(k => k.fav !== tvShow), other = kids.find(k => k !== mad);
-    tvFight = mad; tvFights++; sfx('no');
+    tvFight = mad; tvFights++; grumpy(); tvGrumpT = T + 3.5;
     say(`Uh oh! ${mad.name} wants ${SHOWS[mad.fav].name} ${SHOWS[mad.fav].e}, but ${other.name} wants ${SHOWS[tvShow].name} ${SHOWS[tvShow].e}! 😠 Walk to the TV to help them!`);
   }
   angry.visible = !!tvFight;
+  if (tvFight && T > tvGrumpT) { tvGrumpT = T + 3.5; grumpy(); }
   if (tvFight) {
     angry.position.set(1, 2.7 + Math.sin(T * 6) * 0.08, -5.4);
     kids.forEach(k => (k.P.hd.rotation.z = Math.sin(T * 14 + k.i * 2) * 0.15));
@@ -1943,7 +2003,7 @@ function enterHome2() {
 }
 
 // needs
-const KID_NEEDS = ['apple', 'meal', 'meal', 'teddy', 'ball', 'book', 'hug', 'play', 'play', 'tv'], BABY_NEEDS = ['bottle', 'hug', 'teddy'];
+const KID_NEEDS = ['apple', 'teddy', 'ball', 'book', 'hug', 'play', 'play', 'tv'], BABY_NEEDS = ['bottle', 'hug', 'teddy'];
 function careList() { return stage === 'jack' && baby ? [baby] : stage === 'care2' && baby ? [...kids, baby] : stage === 'breakfast' || stage === 'dropoff' ? kids : stage === 'grow' || stage === 'care1' || stage === 'night' || isOuting(stage) ? kids : []; }
 const FOODS = ['apple', 'bread', 'icecream', 'lunch', 'juice', 'bottle', 'popcorn', 'sundae', ...MEALS];
 const PARK_NEEDS = ['icecream', 'bread', 'hug', 'swing', 'slide', 'swing', 'slide'];
@@ -2105,6 +2165,14 @@ const joy = { x: 0, y: 0, id: null };
   const end = e => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; knob.style.transform = ''; };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
 }
+// arrow buttons: press and hold
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k;
+  const on = e => { keys[k] = true; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (x) {} e.preventDefault(); };
+  const off = () => { keys[k] = false; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointercancel', off); b.addEventListener('lostpointercapture', off);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
 // ---------- every frame ----------
 let camYaw = Math.PI;
 function updatePlayer(dt) {
@@ -2313,6 +2381,11 @@ function updateHouse(dt) {
     if (k.mode === 'wander') {
       if (caring && !k.need && T > k.nextNeed) { if (list.filter(x => x.need).length < 2) giveNeed(k); else k.nextNeed = T + 2; }
       if (k.need && k.watching && !tvTime) { k.watching = false; setSit(k.P, false); p.y = 0; }
+      if (k.need && k.needT > 15 && T > (k.cryT || 0) && place.root.visible) {
+        k.cryT = T + 5; cry(false); k.P.mouth.rotation.z = 0;
+        burst(place.root, p.x, k.P.top + 0.2, p.z, '😢', 2, { vy: 0.5, size: 0.4 });
+        if (T > (k.crySayT || 0)) { k.crySayT = T + 20; say(`Oh no, ${k.name} is crying! 😢 ${k.name} wants ${ITEMS[k.need]}.`, '⭐'); }
+      }
       if (k.need && k.watching) k.needT += dt;
       else if (k.need) {
         k.needT += dt;
@@ -2509,6 +2582,7 @@ function updateHouse(dt) {
     const BP = baby.P;
     if (baby.need) {
       baby.needT += dt;
+      if (baby.needT > 15 && T > (baby.cryT || 0)) { baby.cryT = T + 5; cry(true); burst(place.root, baby.pos.x, 1.6 + (baby.spot ? baby.spot.dy : 0), baby.pos.z, '😢', 2, { vy: 0.5, size: 0.4 }); if (T > (baby.crySayT || 0)) { baby.crySayT = T + 20; say(`${baby.name} is crying! 😢 ${baby.name} wants ${ITEMS[baby.need]}.`, '⭐'); } }
       const w = Math.sin(T * (baby.needT > 15 ? 14 : 6));
       BP.A[0].rotation.x = -1.2 + w * 0.5; BP.A[1].rotation.x = -1.2 - w * 0.5;
       BP.L[0].rotation.x = -0.5 + w * 0.4; BP.L[1].rotation.x = -0.5 - w * 0.4;
@@ -2698,6 +2772,12 @@ function makeCode() {
   let me = 'you'; try { me = localStorage.getItem(ME_KEY) || 'you'; } catch (e) {}
   return 'HFH1-' + btoa(unescape(encodeURIComponent(JSON.stringify({ s: save, me, nm: myNames }))));
 }
+$('talkBtn').addEventListener('click', () => {
+  talkOn = !talkOn;
+  let me = 'you'; try { me = localStorage.getItem('happy-family-house-me') || 'you'; localStorage.setItem(TALK_KEY(me), talkOn ? '1' : '0'); } catch (e) {}
+  loadTalk();
+  if (talkOn) { lastSpoken = ''; speak('I will read to you!', '⭐'); } else if (window.speechSynthesis) speechSynthesis.cancel();
+});
 $('saveBtn').addEventListener('click', () => {
   const c = makeCode();
   $('codeOut').value = c || 'Play a little first, then try again! 😊';
@@ -2742,6 +2822,7 @@ function restoreHome(d) {
 const hot = window.claude && window.claude.hot;
 if (hot && hot.snapshot) hot.snapshot(() => stage === 'care2' && baby ? { stage: 'care2', n5: kids[0].name, n3: kids[1].name, baby: baby.name, girl: baby.girl, hearts } : { stage: 'start' });
 function boot(d) {
+  loadTalk();
   enterPlace(house, 2, 5.5, Math.PI);
   let me = 'you'; try { me = localStorage.getItem(ME_KEY) || 'you'; } catch (e) {}
   setMe(me); drawPortraits();
