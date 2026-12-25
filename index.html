@@ -53,6 +53,22 @@ html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;-webkit-
 .card{max-width:560px}
 h1{font-size:clamp(38px,7vw,58px);line-height:1.05;margin:0 0 10px;color:var(--pinkd)}
 .sub{font-size:21px;margin:0 0 18px}
+#profBig{display:flex;flex-direction:column;align-items:center;gap:2px;margin:6px 0 10px}
+#profEmoji{font-size:84px;line-height:1.1}
+#profName{font-size:30px}
+.profRow{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.profRow .go{margin:0}
+.bigIn{font:600 24px Fredoka,ui-rounded,system-ui,sans-serif;padding:10px 14px;border-radius:16px;border:3px solid #ffd0e4;width:min(280px,80%);text-align:center;color:var(--ink)}
+#emojis{display:grid;grid-template-columns:repeat(8,1fr);gap:6px;max-width:440px;margin:0 auto 6px}
+#emojis button{font-size:30px;background:#fff;border:3px solid #fff;border-radius:14px;padding:4px 0;cursor:pointer;box-shadow:0 3px 0 rgba(59,39,72,.12)}
+#emojis button.on{border-color:var(--pink);background:#ffeef5;transform:translateY(-2px)}
+#others{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+#others button{font:600 17px Fredoka,ui-rounded,system-ui,sans-serif;background:#fff;border:3px solid #ffd0e4;border-radius:16px;padding:6px 12px;cursor:pointer;color:var(--ink)}
+#keepBtn{background:#d9ffd9}
+#homeHow{text-align:left;max-width:440px;margin:12px auto 4px;background:#f3fbff;border-radius:16px;padding:8px 14px;font-size:16px}
+#homeHow summary{font-weight:700;cursor:pointer;font-size:18px}
+#homeHow ol{margin:8px 0 4px;padding-left:22px}#homeHow li{margin:4px 0}
+@media(display-mode:standalone){#homeHow{display:none}}
 .pickq{font-size:22px;font-weight:700;margin:4px 0 8px}
 .chars{display:flex;gap:18px;justify-content:center;margin:0 0 14px}
 .char{background:#fff;border:5px solid #fff;border-radius:22px;padding:4px 4px 6px;cursor:pointer;box-shadow:0 5px 0 rgba(59,39,72,.15);font:600 18px Fredoka,ui-rounded,system-ui,sans-serif;color:var(--ink)}
@@ -99,6 +115,7 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
 <div id="top">
   <div class="pill" id="hearts" title="Happy hearts">💗 0</div>
   <button class="pill" id="mute" aria-label="Sound on or off">🔊</button>
+ <button class="pill" id="keepBtn" aria-label="Save my game" title="Save my game">✅ Save</button>
  <button class="pill" id="talkBtn" aria-label="Read out loud" title="Read out loud">🗣️</button>
   <button class="pill" id="saveBtn" aria-label="Save code" title="Save code">💾</button>
   <button class="pill" id="restart" aria-label="Start the game over" title="Start over">🔄</button>
@@ -143,9 +160,22 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
   <div class="card">
     <h1>Happy Family House</h1>
     <p class="sub">Meet a family who is having their very first baby! You're the babysitter. Help them get ready, and watch the kids grow up!</p>
-    <p class="pickq">Who do you want to be?</p>
+    <div id="prof" hidden>
+      <div id="profBig"><span id="profEmoji">🦄</span><b id="profName"></b></div>
+      <div class="profRow"><button class="go" id="profKeep">Keep ✅</button><button class="go alt" id="profChange">Change ✏️</button></div>
+    </div>
+    <div id="maker" hidden>
+      <p class="pickq">What's your name?</p>
+      <input id="myName" class="bigIn" maxlength="12" placeholder="Type your name" autocomplete="off">
+      <p class="pickq">Pick your picture!</p>
+      <div id="emojis"></div>
+      <p class="pickq">Who do you want to be?</p>
     <div class="chars"><button class="char" data-k="you"><img alt="Babysitter girl with a brown ponytail"><span class="cn"></span></button><button class="char" data-k="you2"><img alt="Babysitter boy with short golden-brown hair"><span class="cn"></span></button></div>
-    <label class="field"><span>Your name:</span><input id="myName" maxlength="12" placeholder="Type your name" autocomplete="off"></label>
+      <button class="go" id="makerDone">Done ✅</button>
+      <p class="keys" id="makerMsg"></p>
+      <div id="others"></div>
+    </div>
+    <div id="afterKeep" hidden>
     <label class="field"><span>First baby:</span><input id="n5" maxlength="12" value="Lily"></label>
     <label class="field"><span>Second baby:</span><input id="n3" maxlength="12" value="Rosie"></label>
     <button class="go" id="cont" hidden>Keep playing ▶</button>
@@ -153,7 +183,17 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
     <button class="go" id="play">Let's play!</button>
     <button class="linkish" id="codeOpen">Have a save code? 💾</button>
     <div id="codeIn" hidden><textarea id="codePaste" rows="3" placeholder="Paste your save code here"></textarea><button class="go" id="codeLoad">Load my game ▶</button><p class="keys" id="codeMsg"></p></div>
-    <p class="keys">Walk with the arrow keys or the joystick (left and right turn), or tap where you want to go.<br>Walk into things to pick them up!</p>
+    <details id="homeHow"><summary>📱 Put the game on your iPad or iPhone</summary>
+      <ol>
+        <li>Open <b>ben8128.github.io/happy-family-house</b> in <b>Safari</b>.</li>
+        <li>Tap the <b>Share</b> button (a square with an arrow pointing up ⬆️).</li>
+        <li>Scroll down and tap <b>Add to Home Screen</b> ➕.</li>
+        <li>Tap <b>Add</b>. Now the game is on your home screen! 🏠</li>
+        <li>Open it once while you have Wi-Fi. Then it works on an airplane too! ✈️</li>
+      </ol>
+    </details>
+    <p class="keys">Walk with the arrow keys or the arrow buttons, or tap where you want to go.<br>Walk into things to pick them up!</p>
+    </div>
   </div>
 </div>
 
@@ -1240,17 +1280,17 @@ const carrySprite = sprite('🍎', 0.75, false, house.root); carrySprite.visible
 const carrySprite2 = sprite('🍎', 0.75, false, house.root); carrySprite2.visible = false;
 // pick which babysitter you are
 const ME_KEY = 'happy-family-house-me';
-function setMe(key) {
-  if (!LOOK[key]) key = 'you';
-  try { localStorage.setItem(ME_KEY, key); } catch (e) {}
+function setMe(id) {
+  try { localStorage.setItem(ME_KEY, id); } catch (e) {}
+  const pr = profiles.find(p => p.id === id), key = pr && LOOK[pr.body] ? pr.body : 'you';
   const old = player.g, par = old.parent;
   if (player.look !== key) {
     player.P = person(LOOK[key], par); player.P.g.position.copy(old.position); player.P.g.rotation.copy(old.rotation);
     par.remove(old); player.g = player.P.g; player.look = key;
   }
   document.querySelectorAll('.char').forEach(b => b.classList.toggle('on', b.dataset.k === key));
-  $('myName').value = myNames[key] || '';
-  showMyName();
+  $('myName').value = pr ? pr.name : '';
+  showMyName(); drawProf();
 }
 player.look = 'you';
 // each babysitter's name is typed in and saved only on this device
@@ -1258,18 +1298,71 @@ const NAMES_KEY = 'happy-family-house-names', CAPTION = { you: '', you2: '' };
 let myNames = {};
 try { myNames = JSON.parse(localStorage.getItem(NAMES_KEY) || '{}') || {}; } catch (e) {}
 let myLabel = null;
-const myName = () => myNames[player.look] || '';
+// ----- players: a name, an emoji picture and a babysitter, kept on this device -----
+const PROF_KEY = 'happy-family-house-profiles';
+const EMOJIS = ['🦄', '🐶', '🐱', '🦊', '🐼', '🐸', '🦁', '🐯', '🐰', '🐻', '🐵', '🦖', '🐙', '🦋', '🐬', '🐢', '🌈', '⭐', '🌸', '⚽', '🚀', '🍕', '🎨', '👑'];
+let profiles = null;
+function saveProfiles() { try { localStorage.setItem(PROF_KEY, JSON.stringify(profiles)); } catch (e) {} }
+function loadProfiles() {
+  try { profiles = JSON.parse(localStorage.getItem(PROF_KEY) || 'null'); } catch (e) {}
+  if (!Array.isArray(profiles)) {
+    profiles = [];
+    let had = false; try { had = !!(localStorage.getItem('happy-family-house-save') || localStorage.getItem('happy-family-house-save-you2') || localStorage.getItem('happy-family-house-me') || localStorage.getItem(NAMES_KEY)); } catch (e) {}
+    if (had) { profiles = [{ id: 'you', name: myNames.you || '', emoji: '🦄', body: 'you' }, { id: 'you2', name: myNames.you2 || '', emoji: '🦖', body: 'you2' }]; saveProfiles(); }
+  }
+}
+loadProfiles();
+const curProf = () => { let id = null; try { id = localStorage.getItem('happy-family-house-me'); } catch (e) {} return profiles.find(p => p.id === id) || profiles[0] || null; };
+const myName = () => (curProf() || {}).name || '';
 function showMyName() {
-  document.querySelectorAll('.char').forEach(b => (b.querySelector('.cn').textContent = myNames[b.dataset.k] || CAPTION[b.dataset.k]));
   const par = player.g.parent;
   if (myLabel) { myLabel.parent && myLabel.parent.remove(myLabel); myLabel = null; }
   if (myName()) { myLabel = label(myName(), par); myLabel.scale.multiplyScalar(0.6); myLabel.visible = false; }
 }
 $('myName').addEventListener('input', () => {
-  myNames[player.look] = $('myName').value.trim().slice(0, 12);
-  try { localStorage.setItem(NAMES_KEY, JSON.stringify(myNames)); } catch (e) {}
-  showMyName();
+  const pr = curProf(); if (!pr) return;
+  pr.name = $('myName').value.trim().slice(0, 12); saveProfiles(); $('makerMsg').textContent = '';
+  showMyName(); drawProf();
 });
+function drawProf() {
+  const pr = curProf(); if (!pr) return;
+  $('profEmoji').textContent = pr.emoji; $('profName').textContent = pr.name ? `Hi, ${pr.name}!` : 'Hi!';
+  const E = $('emojis');
+  if (!E.children.length) for (const e of EMOJIS) {
+    const b = document.createElement('button'); b.textContent = e; b.setAttribute('aria-label', 'Picture ' + e);
+    b.onclick = () => { const p2 = curProf(); if (!p2) return; p2.emoji = e; saveProfiles(); drawProf(); sfx('pick'); };
+    E.appendChild(b);
+  }
+  [...E.children].forEach(b => b.classList.toggle('on', b.textContent === pr.emoji));
+  const O = $('others'); O.innerHTML = '';
+  for (const p2 of profiles) if (p2 !== pr) {
+    const b = document.createElement('button'); b.textContent = `${p2.emoji} ${p2.name || 'Player'}`;
+    b.onclick = () => { setMe(p2.id); loadTalk(); showCont(); sfx('pick'); };
+    O.appendChild(b);
+  }
+  const nb = document.createElement('button'); nb.textContent = '➕ New player';
+  nb.onclick = () => newProfile(); O.appendChild(nb);
+}
+function newProfile() {
+  const id = profiles.some(p => p.id === 'you') ? 'p' + Date.now().toString(36) : 'you';
+  profiles.push({ id, name: '', emoji: pick(EMOJIS), body: 'you' }); saveProfiles();
+  setMe(id); loadTalk(); openMaker(); try { $('myName').focus(); } catch (e) {}
+}
+function openMaker() { $('prof').hidden = true; $('afterKeep').hidden = true; $('maker').hidden = false; $('makerMsg').textContent = ''; drawProf(); }
+function keepProf() {
+  $('maker').hidden = true; $('prof').hidden = false; $('afterKeep').hidden = false;
+  $('profKeep').hidden = true; showCont();
+}
+$('profKeep').addEventListener('click', () => { keepProf(); sfx('yay'); speak(myName() ? `Hi ${myName()}!` : 'Hi!', '⭐'); });
+$('profChange').addEventListener('click', () => { openMaker(); sfx('pick'); });
+$('makerDone').addEventListener('click', () => {
+  if (!myName()) { $('makerMsg').textContent = 'Type your name first! ✏️'; $('myName').focus(); return; }
+  keepProf(); sfx('yay'); speak(`Hi ${myName()}!`, '⭐');
+});
+function showProfStart() {
+  if (!profiles.length) { newProfile(); return; }
+  $('prof').hidden = false; $('profKeep').hidden = false; $('maker').hidden = true; $('afterKeep').hidden = true;
+}
 function drawPortraits() {
   let r;
   try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return; }
@@ -1286,7 +1379,7 @@ function drawPortraits() {
   });
   r.dispose(); try { r.forceContextLoss(); } catch (e) {}
 }
-document.querySelectorAll('.char').forEach(b => b.addEventListener('click', () => { setMe(b.dataset.k); sfx('pick'); if (stage === 'start') showCont(); loadTalk(); if (talkOn) { lastSpoken = ''; speak(b.dataset.k === 'you2' ? 'Hi! Tap the big pink button to play!' : 'Hi!', '⭐'); } }));
+document.querySelectorAll('.char').forEach(b => b.addEventListener('click', () => { const pr = curProf(); if (pr) { pr.body = b.dataset.k; saveProfiles(); setMe(pr.id); } sfx('pick'); if (stage === 'start') showCont(); loadTalk(); if (talkOn) { lastSpoken = ''; speak(b.dataset.k === 'you2' ? 'Hi! Tap the big pink button to play!' : 'Hi!', '⭐'); } }));
 function showCont() {
   const sv = loadSave(), on = !!sv;
   $('cont').hidden = !on; $('contWhere').hidden = !on;
@@ -1316,7 +1409,7 @@ function say(text, who = '👩 Mom') { $('who').textContent = who; $('words').te
 const TALK_KEY = me => 'happy-family-house-talk-' + me;
 let talkOn = false, lastSpoken = '', lastSpokenT = -99;
 function loadTalk() {
-  let me = 'you', v = null; try { me = localStorage.getItem('happy-family-house-me') || 'you'; v = localStorage.getItem(TALK_KEY(me)); } catch (e) {}
+  let me = 'you', v = null; try { me = curMe(); v = localStorage.getItem(TALK_KEY(me)); } catch (e) {}
   talkOn = v == null ? me === 'you2' : v === '1';
   const b = $('talkBtn'); if (b) { b.style.opacity = talkOn ? 1 : 0.45; b.setAttribute('aria-pressed', talkOn); }
 }
@@ -1793,7 +1886,7 @@ function tryPark() {
   goOuting(nextOuting());
 }
 const PLACE_ORDER = ['beach', 'zoo', 'icecream', 'library', 'party', 'farm', 'snow', 'toys', 'aquarium', 'fair', 'camp', 'museum', 'garden'];
-const meKey = () => { try { return localStorage.getItem('happy-family-house-me') || 'you'; } catch (e) { return 'you'; } };
+const meKey = () => curMe();
 function getUnlocked() { try { return JSON.parse(localStorage.getItem('happy-family-house-built-' + meKey()) || '[]').filter(k => NEWP[k]); } catch (e) { return []; } }
 function setUnlocked(a) { try { localStorage.setItem('happy-family-house-built-' + meKey(), JSON.stringify(a)); } catch (e) {} }
 function getMs() { try { return +localStorage.getItem('happy-family-house-ms-' + meKey()) || 0; } catch (e) { return 0; } }
@@ -2922,8 +3015,8 @@ function loop() {
 }
 
 // ---------- saving your spot ----------
-const curMe = () => { try { return localStorage.getItem(ME_KEY) === 'you2' ? 'you2' : 'you'; } catch (e) { return 'you'; } };
-const saveKeyFor = me => me === 'you2' ? 'happy-family-house-save-you2' : 'happy-family-house-save';
+const curMe = () => (curProf() || { id: 'you' }).id;
+const saveKeyFor = me => me === 'you' ? 'happy-family-house-save' : 'happy-family-house-save-' + me;
 let checkpoint = null;
 const TEST = /^#(night|bedtime|park|evening|school|pool|schoolday|choose|build)$/.test(location.hash) || !!NEWP[location.hash.slice(1)];
 function saveGame(cp) {
@@ -2988,12 +3081,18 @@ $('play').addEventListener('click', startGame);
 // ----- save codes: move a saved game to another device -----
 function makeCode() {
   const save = loadSave(); if (!save) return '';
-  let me = 'you'; try { me = localStorage.getItem(ME_KEY) || 'you'; } catch (e) {}
-  return 'HFH1-' + btoa(unescape(encodeURIComponent(JSON.stringify({ s: save, me, nm: myNames, ul: getUnlocked(), ms: getMs() }))));
+  const pf = curProf(), me = curMe();
+  return 'HFH1-' + btoa(unescape(encodeURIComponent(JSON.stringify({ s: save, me, pf, ul: getUnlocked(), ms: getMs() }))));
 }
+$('keepBtn').addEventListener('click', () => {
+  if (stage === 'start') return;
+  if (!checkpoint) { say('Play a little more first, then save! 😊', '⭐'); return; }
+  saveGame(); sfx('yay'); big('✅ Saved!');
+  say(`Your game is saved! ✅ Next time, tap "Keep playing" to come back right here.`, '⭐');
+});
 $('talkBtn').addEventListener('click', () => {
   talkOn = !talkOn;
-  let me = 'you'; try { me = localStorage.getItem('happy-family-house-me') || 'you'; localStorage.setItem(TALK_KEY(me), talkOn ? '1' : '0'); } catch (e) {}
+  try { localStorage.setItem(TALK_KEY(curMe()), talkOn ? '1' : '0'); } catch (e) {}
   loadTalk();
   if (talkOn) { lastSpoken = ''; speak('I will read to you!', '⭐'); } else if (window.speechSynthesis) speechSynthesis.cancel();
 });
@@ -3015,10 +3114,16 @@ $('codeLoad').addEventListener('click', () => {
     if (!raw.startsWith('HFH1-')) throw 0;
     const d = JSON.parse(decodeURIComponent(escape(atob(raw.slice(5)))));
     if (!d || !d.s || d.s.v !== 1 || !d.s.cp) throw 0;
-    localStorage.setItem(saveKeyFor(d.me === 'you2' ? 'you2' : 'you'), JSON.stringify(d.s));
-    if (d.me === 'you' || d.me === 'you2') localStorage.setItem(ME_KEY, d.me);
-    if (d.nm && typeof d.nm === 'object') localStorage.setItem(NAMES_KEY, JSON.stringify(d.nm));
-    if (Array.isArray(d.ul)) { localStorage.setItem('happy-family-house-built-' + (d.me === 'you2' ? 'you2' : 'you'), JSON.stringify(d.ul)); localStorage.setItem('happy-family-house-ms-' + (d.me === 'you2' ? 'you2' : 'you'), String(d.ms | 0)); }
+    const id = /^[a-z0-9]{1,16}$/.test(d.me || '') ? d.me : 'you';
+    const old = d.nm && typeof d.nm === 'object' ? d.nm : {};
+    let pr = profiles.find(p => p.id === id);
+    if (!pr) { pr = { id, name: '', emoji: id === 'you2' ? '🦖' : '🦄', body: id === 'you2' ? 'you2' : 'you' }; profiles.push(pr); }
+    if (d.pf && typeof d.pf === 'object') { pr.name = String(d.pf.name || '').slice(0, 12); if (EMOJIS.includes(d.pf.emoji)) pr.emoji = d.pf.emoji; if (LOOK[d.pf.body]) pr.body = d.pf.body; }
+    else if (old[pr.body]) pr.name = String(old[pr.body]).slice(0, 12);
+    saveProfiles();
+    localStorage.setItem(saveKeyFor(id), JSON.stringify(d.s));
+    localStorage.setItem(ME_KEY, id);
+    if (Array.isArray(d.ul)) { localStorage.setItem('happy-family-house-built-' + id, JSON.stringify(d.ul)); localStorage.setItem('happy-family-house-ms-' + id, String(d.ms | 0)); }
     $('codeMsg').textContent = 'Got it! Loading your game… ✨';
     setTimeout(() => location.reload(), 600);
   } catch (e) { $('codeMsg').textContent = 'Hmm, that code didn\'t work. Try copying it again! 🙂'; }
@@ -3044,8 +3149,7 @@ if (hot && hot.snapshot) hot.snapshot(() => stage === 'care2' && baby ? { stage:
 function boot(d) {
   loadTalk();
   enterPlace(house, 2, 5.5, Math.PI);
-  let me = 'you'; try { me = localStorage.getItem(ME_KEY) || 'you'; } catch (e) {}
-  setMe(me); drawPortraits();
+  setMe(curMe()); drawPortraits(); showProfStart();
   momSitSofa();
   if (d && d.stage === 'care2') restoreHome(d);
   else if (location.hash === '#choose') { continueGame({ v: 1, cp: 'park', n5: 'Lily', n3: 'Rosie', hearts: 120, days: 3 }); setUnlocked(PLACE_ORDER.slice()); setMs(1); setStage('care2'); dayKind = 'weekend'; tryPark(); }
