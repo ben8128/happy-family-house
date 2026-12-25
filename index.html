@@ -1410,9 +1410,21 @@ const TALK_KEY = me => 'happy-family-house-talk-' + me;
 let talkOn = false, lastSpoken = '', lastSpokenT = -99;
 function loadTalk() {
   let me = 'you', v = null; try { me = curMe(); v = localStorage.getItem(TALK_KEY(me)); } catch (e) {}
-  talkOn = v == null ? me === 'you2' : v === '1';
+  talkOn = v == null ? ((curProf() || {}).body === 'you2') : v === '1';
   const b = $('talkBtn'); if (b) { b.style.opacity = talkOn ? 1 : 0.45; b.setAttribute('aria-pressed', talkOn); }
 }
+// pick the nicest English voice the device has
+let voicePick = null;
+function bestVoice() {
+  if (voicePick) return voicePick;
+  const vs = (speechSynthesis.getVoices && speechSynthesis.getVoices()) || []; if (!vs.length) return null;
+  const en = vs.filter(v => /^en/i.test(v.lang));
+  const like = [/Samantha/i, /Ava/i, /Allison/i, /Susan/i, /Zoe/i, /Karen/i, /Google US English/i, /Natural/i, /Jenny/i, /Aria/i];
+  for (const r of like) { const v = en.find(x => r.test(x.name) && /premium|enhanced|natural/i.test(x.name)) || null; if (v) return (voicePick = v); }
+  for (const r of like) { const v = en.find(x => r.test(x.name)); if (v) return (voicePick = v); }
+  return (voicePick = en.find(x => /en-US/i.test(x.lang)) || en[0] || null);
+}
+try { speechSynthesis.onvoiceschanged = () => { voicePick = null; }; } catch (e) {}
 function speak(text, who = '') {
   if (!talkOn || !window.speechSynthesis) return;
   const clean = String(text).replace(/\p{Extended_Pictographic}|\uFE0F|\u200D|[\u{1F3FB}-\u{1F3FF}]/gu, '').replace(/\s+/g, ' ').trim();
@@ -1422,7 +1434,9 @@ function speak(text, who = '') {
   lastSpoken = clean; lastSpokenT = now;
   try {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean);
+    const said = clean.replace(/\bDinos\b/gi, 'Dye-nohs').replace(/\bDino\b/gi, 'Dye-noh').replace(/babysitters?/gi, m => m.replace(/baby ?sitter/i, 'baby sitter'));
+    const u = new SpeechSynthesisUtterance(said);
+    const v = bestVoice(); if (v) { u.voice = v; u.lang = v.lang; }
     const w = String(who);
     u.rate = 0.92;
     u.pitch = /Dad/.test(w) ? 0.75 : /Grandma/.test(w) ? 0.95 : /Teacher/.test(w) ? 1.05 : /⭐|📺/.test(w) ? 1.25 : 1.15;
@@ -2314,7 +2328,7 @@ const fresh = (k, list) => { const f = list.filter(n => !(k.got && T - (k.got[n]
 // sometimes a kid gets a toy or book all alone
 let selfT = 20;
 function selfGet(k, force) {
-  if (k === baby || place !== house || tvTime || k.mode !== 'wander' || k.watching || (!force && Math.random() > 0.5)) return false;
+  if (k === baby || place !== house || tvTime || k.mode !== 'wander' || k.watching || (!force && Math.random() > 0.2)) return false;
   const p = k.g.position;
   if (!(Math.abs(p.x) < 10 && p.z > -7.5 && p.z < 8)) return false;
   const what = pick(fresh(k, ['book', 'ball', 'teddy'].filter(n => n !== k.held && n !== k.last)));
@@ -3000,7 +3014,7 @@ function loop() {
   if (T > (window.__msT || 0)) { window.__msT = T + 1; checkMilestone(); }
   // now and then a kid gets something all by themselves
   if (place === house && T > selfT) {
-    selfT = T + 18 + Math.random() * 10;
+    selfT = T + 55 + Math.random() * 25;
     const k = pick(kids.filter(c => !c.need && c.mode === 'wander' && !c.watching));
     if (k) selfGet(k, true);
   }
