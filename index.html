@@ -65,6 +65,14 @@ h1{font-size:clamp(38px,7vw,58px);line-height:1.05;margin:0 0 10px;color:var(--p
 #others{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
 #others button{font:600 17px Fredoka,ui-rounded,system-ui,sans-serif;background:#fff;border:3px solid #ffd0e4;border-radius:16px;padding:6px 12px;cursor:pointer;color:var(--ink)}
 #keepBtn{background:#d9ffd9}
+#ideaIn textarea,#codeIn textarea{width:min(420px,90%);font:500 17px Fredoka,ui-rounded,system-ui,sans-serif;border-radius:14px;border:3px solid #ffd0e4;padding:8px}
+#owner{z-index:12}
+.ownerCard{max-width:640px;text-align:left}.ownerCard h1,.ownerCard .go{display:block;margin-left:auto;margin-right:auto;text-align:center}
+.ownerCard h2{font-size:21px;margin:16px 0 6px}
+.idea{background:#fff;border-radius:14px;padding:8px 12px;margin:6px 0;box-shadow:0 3px 0 rgba(59,39,72,.1)}
+.idea small,.otab small{color:#8a7a95}
+.otab{width:100%;border-collapse:collapse;background:#fff;border-radius:14px;overflow:hidden;font-size:15px}
+.otab td,.otab th{padding:6px 8px;border-bottom:1px solid #f3e6ee;text-align:left}
 #homeHow{text-align:left;max-width:440px;margin:12px auto 4px;background:#f3fbff;border-radius:16px;padding:8px 14px;font-size:16px}
 #homeHow summary{font-weight:700;cursor:pointer;font-size:18px}
 #homeHow ol{margin:8px 0 4px;padding-left:22px}#homeHow li{margin:4px 0}
@@ -141,6 +149,19 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
     <button class="go alt" id="codeClose">Back to the game</button>
   </div>
 </div>
+<div id="owner" class="screen" hidden>
+  <div class="card ownerCard">
+    <h1>👑 Ideas and players</h1>
+    <p class="keys" id="ownerNote"></p>
+    <h2>💡 Ideas people sent</h2>
+    <div id="ownerIdeas"></div>
+    <h2>🎮 Who's playing</h2>
+    <div id="ownerPlayers"></div>
+    <h2>🕒 Last times played</h2>
+    <div id="ownerPlays"></div>
+    <button class="go" id="ownerClose">Back ◀</button>
+  </div>
+</div>
 <div id="build" class="screen" hidden>
   <div class="card">
     <h1 id="buildTitle">🎉</h1>
@@ -183,6 +204,9 @@ button:focus-visible,input:focus-visible{outline:4px solid #3b82f6;outline-offse
     <button class="go" id="play">Let's play!</button>
     <button class="linkish" id="codeOpen">Have a save code? 💾</button>
     <div id="codeIn" hidden><textarea id="codePaste" rows="3" placeholder="Paste your save code here"></textarea><button class="go" id="codeLoad">Load my game ▶</button><p class="keys" id="codeMsg"></p></div>
+    <button class="linkish" id="ideaOpen">💡 Got an idea for the game?</button>
+    <div id="ideaIn" hidden><textarea id="ideaText" rows="3" maxlength="500" placeholder="What should we add? Type your idea here!"></textarea><button class="go" id="ideaSend">Send my idea 💌</button><p class="keys" id="ideaMsg"></p></div>
+    <button class="go alt" id="ownerOpen" hidden>👑 Ideas and players</button>
     <details id="homeHow"><summary>📱 Put the game on your iPad or iPhone</summary>
       <ol>
         <li>Open <b>ben8128.github.io/happy-family-house</b> in <b>Safari</b>.</li>
@@ -1350,6 +1374,9 @@ function newProfile() {
 }
 function openMaker() { $('prof').hidden = true; $('afterKeep').hidden = true; $('maker').hidden = false; $('makerMsg').textContent = ''; drawProf(); }
 function keepProf() {
+  const pr0 = curProf();
+  if (pr0 && /[?&]owner\b/.test(location.search)) { profiles.forEach(p => (p.owner = p === pr0)); saveProfiles(); }
+  $('ownerOpen').hidden = !(pr0 && pr0.owner);
   $('maker').hidden = true; $('prof').hidden = false; $('afterKeep').hidden = false;
   $('profKeep').hidden = true; showCont();
 }
@@ -3092,6 +3119,74 @@ function continueGame(d) {
   sfx('yay');
 }
 $('play').addEventListener('click', startGame);
+// ===== ideas and play times =====
+// FEEDBACK_URL: the web address of the Google Apps Script that keeps ideas and play
+// times in a Google Sheet (see tools/feedback-apps-script.gs). Empty = this device only.
+const FEEDBACK_URL = '';
+const OUTBOX = 'happy-family-house-outbox', PLAYS = 'happy-family-house-plays', IDEAS = 'happy-family-house-ideas';
+const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
+const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+function devId() { let d = null; try { d = localStorage.getItem('happy-family-house-dev'); if (!d) { d = rid(); localStorage.setItem('happy-family-house-dev', d); } } catch (e) { d = 'x'; } return d; }
+function queue(item) { const q = jget(OUTBOX, []).filter(x => x.id !== item.id); q.push(item); jset(OUTBOX, q.slice(-100)); }
+let sending = false;
+async function flush() {
+  if (!FEEDBACK_URL || sending || !navigator.onLine) return;
+  const q = jget(OUTBOX, []); if (!q.length) return;
+  sending = true;
+  try { await fetch(FEEDBACK_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(q) }); const ids = new Set(q.map(x => x.id + x.mins)); jset(OUTBOX, jget(OUTBOX, []).filter(x => !ids.has(x.id + x.mins))); } catch (e) {}
+  sending = false;
+}
+addEventListener('online', flush); setTimeout(flush, 4000);
+$('ideaOpen').addEventListener('click', () => { $('ideaIn').hidden = false; $('ideaMsg').textContent = ''; $('ideaText').focus(); });
+$('ideaSend').addEventListener('click', () => {
+  const text = $('ideaText').value.trim().slice(0, 500);
+  if (!text) { $('ideaMsg').textContent = 'Type your idea first! ✏️'; return; }
+  const pr = curProf() || {};
+  const it = { k: 'idea', id: rid(), dev: devId(), name: pr.name || '', emoji: pr.emoji || '', text, t: Date.now() };
+  jset(IDEAS, [...jget(IDEAS, []), it].slice(-200)); queue(it); flush();
+  $('ideaText').value = ''; $('ideaMsg').textContent = 'Thank you! Your idea was sent! 💌'; sfx('yay'); speak('Thank you for your idea!', '⭐');
+});
+// play times: one row per time someone plays, counted in minutes
+let sess = null;
+function startSession() {
+  const pr = curProf() || {};
+  sess = { k: 'play', id: rid(), dev: devId(), pid: pr.id || '', name: pr.name || '', emoji: pr.emoji || '', t: Date.now(), mins: 0 };
+  jset(PLAYS, [...jget(PLAYS, []), sess].slice(-300)); queue({ ...sess }); flush();
+}
+function bumpSession() {
+  if (!sess) return;
+  jset(PLAYS, jget(PLAYS, []).map(x => x.id === sess.id ? { ...sess } : x)); queue({ ...sess });
+}
+setInterval(() => { if (!sess || document.hidden) return; sess.mins++; bumpSession(); if (sess.mins % 5 === 0) flush(); }, 60000);
+addEventListener('visibilitychange', () => { if (document.hidden && sess) { bumpSession(); if (FEEDBACK_URL && navigator.sendBeacon) { const q = jget(OUTBOX, []); if (q.length && navigator.sendBeacon(FEEDBACK_URL, new Blob([JSON.stringify(q)], { type: 'text/plain' }))) jset(OUTBOX, []); } } });
+$('play').addEventListener('click', startSession);
+// the game maker's page
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const when = t => new Date(t).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+function drawOwner(ideas, plays, note) {
+  $('ownerNote').textContent = note;
+  ideas = [...ideas].sort((a, b) => b.t - a.t);
+  $('ownerIdeas').innerHTML = ideas.length ? ideas.map(i => `<div class="idea"><b>${esc(i.emoji)} ${esc(i.name || 'Someone')}</b> <small>${when(i.t)}</small><br>${esc(i.text)}</div>`).join('') : '<p class="keys">No ideas yet.</p>';
+  const by = {};
+  for (const p of plays) { const k = (p.name || 'Player') + '|' + p.emoji; const o = by[k] || (by[k] = { name: p.name || 'Player', emoji: p.emoji, n: 0, mins: 0, last: 0, devs: new Set() }); o.n++; o.mins += +p.mins || 0; o.last = Math.max(o.last, p.t); o.devs.add(p.dev); }
+  const rows = Object.values(by).sort((a, b) => b.last - a.last);
+  $('ownerPlayers').innerHTML = rows.length ? `<table class="otab"><tr><th>Player</th><th>Times played</th><th>Minutes</th><th>Last played</th></tr>${rows.map(r => `<tr><td>${esc(r.emoji)} ${esc(r.name)}${r.devs.size > 1 ? ` <small>(${r.devs.size} devices)</small>` : ''}</td><td>${r.n}</td><td>${r.mins}</td><td>${when(r.last)}</td></tr>`).join('')}</table>` : '<p class="keys">Nobody yet.</p>';
+  const last = [...plays].sort((a, b) => b.t - a.t).slice(0, 25);
+  $('ownerPlays').innerHTML = last.length ? `<table class="otab">${last.map(p => `<tr><td>${esc(p.emoji)} ${esc(p.name || 'Player')}</td><td>${when(p.t)}</td><td>${+p.mins || 0} min</td></tr>`).join('')}</table>` : '';
+}
+async function openOwner() {
+  $('owner').hidden = false;
+  const localIdeas = jget(IDEAS, []), localPlays = jget(PLAYS, []);
+  if (!FEEDBACK_URL) { drawOwner(localIdeas, localPlays, 'Showing this iPad only. (For Ben: set FEEDBACK_URL to collect from every device.)'); return; }
+  drawOwner(localIdeas, localPlays, 'Loading from everyone… ⏳');
+  try {
+    const r = await fetch(FEEDBACK_URL + '?list=1'); const d = await r.json();
+    drawOwner(d.ideas || [], d.plays || [], 'From everyone who plays! 🌍');
+  } catch (e) { drawOwner(localIdeas, localPlays, 'Could not reach the internet, so this is this iPad only.'); }
+}
+$('ownerOpen').addEventListener('click', openOwner);
+$('ownerClose').addEventListener('click', () => { $('owner').hidden = true; });
 // ----- save codes: move a saved game to another device -----
 function makeCode() {
   const save = loadSave(); if (!save) return '';
@@ -3142,7 +3237,7 @@ $('codeLoad').addEventListener('click', () => {
     setTimeout(() => location.reload(), 600);
   } catch (e) { $('codeMsg').textContent = 'Hmm, that code didn\'t work. Try copying it again! 🙂'; }
 });
-$('cont').addEventListener('click', () => { const d = loadSave(); if (d) continueGame(d); else startGame(); });
+$('cont').addEventListener('click', () => { const d = loadSave(); if (d) continueGame(d); else startGame(); startSession(); });
 // (skipped on this computer's test server unless ?sw is added, so changes show up right away)
 if ('serviceWorker' in navigator && location.protocol === 'https:' || /[?&]sw\b/.test(location.search)) {
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
