@@ -1386,6 +1386,15 @@ $('makerDone').addEventListener('click', () => {
   if (!myName()) { $('makerMsg').textContent = 'Type your name first! ✏️'; $('myName').focus(); return; }
   keepProf(); sfx('yay'); speak(`Hi ${myName()}!`, '⭐');
 });
+let titleTaps = 0, titleT = 0;
+document.querySelector('#start h1').addEventListener('click', () => {
+  const now = Date.now(); titleTaps = now - titleT < 1500 ? titleTaps + 1 : 1; titleT = now;
+  if (titleTaps < 5) return; titleTaps = 0;
+  const pr = curProf(); if (!pr) return;
+  if (confirm(`Make ${pr.emoji} ${pr.name || 'this player'} the game maker? Only the game maker sees the ideas page.`)) {
+    profiles.forEach(p => (p.owner = p === pr)); saveProfiles(); $('ownerOpen').hidden = $('afterKeep').hidden; sfx('yay');
+  }
+});
 function showProfStart() {
   if (!profiles.length) { newProfile(); return; }
   $('prof').hidden = false; $('profKeep').hidden = false; $('maker').hidden = true; $('afterKeep').hidden = true;
@@ -3240,7 +3249,12 @@ $('codeLoad').addEventListener('click', () => {
 $('cont').addEventListener('click', () => { const d = loadSave(); if (d) continueGame(d); else startGame(); startSession(); });
 // (skipped on this computer's test server unless ?sw is added, so changes show up right away)
 if ('serviceWorker' in navigator && location.protocol === 'https:' || /[?&]sw\b/.test(location.search)) {
-  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) {}
+  try {
+    navigator.serviceWorker.register('sw.js').then(r => r.update && r.update()).catch(() => {});
+    // a newer version just arrived: show it right away, but only on the start screen
+    let had = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && stage === 'start' && $('afterKeep').hidden !== false) location.reload(); had = true; });
+  } catch (e) {}
 }
 
 // keep the game going if the page reloads for a new version
