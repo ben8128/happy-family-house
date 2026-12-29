@@ -3122,7 +3122,7 @@ $('play').addEventListener('click', startGame);
 // ===== ideas and play times =====
 // FEEDBACK_URL: the web address of the Google Apps Script that keeps ideas and play
 // times in a Google Sheet (see tools/feedback-apps-script.gs). Empty = this device only.
-const FEEDBACK_URL = '';
+const FEEDBACK_URL = 'https://script.google.com/macros/s/AKfycbykw2mpSi72cXhC_0qiZ1Du13K0v6V0D2N1syRPFtFUP1zdtbBwvmDPVmw_oE4xHi4iSg/exec';
 const OUTBOX = 'happy-family-house-outbox', PLAYS = 'happy-family-house-plays', IDEAS = 'happy-family-house-ideas';
 const jget = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') || d; } catch (e) { return d; } };
 const jset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
